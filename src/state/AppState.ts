@@ -1,4 +1,5 @@
 import type { CameraMode } from "../scene/Cameras";
+import type { Spin } from "../lib/handedness";
 
 export type AppStateShape = {
   trickId: string;
@@ -10,6 +11,8 @@ export type AppStateShape = {
   showAxis: boolean;
   showCom: boolean;
   showAnnotations: boolean;
+  /** which way the shown tricker spins */
+  spin: Spin;
 };
 
 type Listener<K extends keyof AppStateShape> = (

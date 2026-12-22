@@ -15,6 +15,7 @@ import { DEFAULT_TRICK_ID, TRICKS, getTrick } from "./tricks/catalog";
 import { hashForTrick, trickIdFromHash, trickIdOnHashChange } from "./lib/hash";
 import { sceneLabel } from "./lib/labels";
 import { STILL, buildFollowPath, followOffsetAt, type FollowPath } from "./lib/follow";
+import { MODELLED_SPIN, loadSpin, saveSpin, trickForSpin } from "./lib/handedness";
 import { escapeHtml, phraseHtml } from "./lib/phrases";
 import { isTap, type PressPoint } from "./lib/tap";
 import { PanelTabs } from "./ui/PanelTabs";
@@ -55,6 +56,7 @@ export async function startApp() {
     showAxis: true,
     showCom: true,
     showAnnotations: true,
+    spin: loadSpin(),
   });
 
   // Build HUD title (current trick name). It is the page's h1 once the title
@@ -83,22 +85,34 @@ export async function startApp() {
     reduceMotion = e.matches;
   });
 
+  // Someone who spins the other way sees the mirror image: the figure is
+  // flipped left to right, and everything measured from it (labels, trace,
+  // camera path) is taken again.
+  const applySpin = () => {
+    const spin = state.get("spin");
+    const meta = trickForSpin(getTrick(state.get("trickId")), spin);
+    character.root.scale.x = spin === MODELLED_SPIN ? 1 : -1;
+    canvas.setAttribute("aria-label", sceneLabel(meta, spin));
+    annotations.setTrick(meta);
+    comTracer.bake();
+    follow = buildFollowPath(comTracer.samples, player.getDuration());
+  };
+
   // Handlers wiring state -> systems
   const applyTrick = (id: string) => {
     player.loadTrick(id);
     const meta = getTrick(id);
     state.set("duration", meta.duration);
     state.set("time", 0);
-    canvas.setAttribute("aria-label", sceneLabel(meta));
     axisOverlay.setTrick(meta);
-    annotations.setTrick(meta);
-    comTracer.bake();
-    follow = buildFollowPath(comTracer.samples, player.getDuration());
+    applySpin();
     titleBlock.innerHTML = `<span class="jp">${phraseHtml(meta.nameJp)}</span><span class="en">${escapeHtml(meta.nameEn)}</span>`;
     updateLabelKeepOut();
   };
 
   state.subscribe("trickId", applyTrick, true);
+  state.subscribe("spin", applySpin);
+  state.subscribe("spin", saveSpin);
   const syncHash = (id: string) => {
     const hash = hashForTrick(id);
     if (location.hash !== hash) history.replaceState(null, "", hash);
@@ -181,7 +195,7 @@ export async function startApp() {
   const wake = () => {
     drawUntil = performance.now() + SETTLE_MS;
   };
-  for (const key of ["trickId", "time", "playing", "cameraMode", "showAxis", "showCom", "showAnnotations"] as const) {
+  for (const key of ["trickId", "time", "playing", "cameraMode", "showAxis", "showCom", "showAnnotations", "spin"] as const) {
     state.subscribe(key, wake);
   }
   for (const type of ["pointerdown", "pointermove", "pointerup", "wheel", "webglcontextrestored"]) {

@@ -41,7 +41,8 @@ export type TrickMeta = {
  * spins are counter-clockwise seen from above. For such a tricker the inside
  * (round) kick is the right leg, the outside (hook) kick is the left leg, cheat
  * takeoffs push off the right foot, and twisting flips twist to the left.
- * Right-twisters mirror every "left"/"right" below.
+ * trickForSpin (src/lib/handedness.ts) mirrors every "left"/"right" below for
+ * right-twisters.
  *
  * The 20 original entries are the 20 families of the Loopkicks Tricktionary
  * (pop / cheat / swing kicks, backflip / gainer / full / corkscrew, frontflip /

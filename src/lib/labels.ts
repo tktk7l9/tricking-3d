@@ -1,4 +1,5 @@
 import type { Axis, TrickCategory, TrickMeta } from "../tricks/catalog";
+import type { Spin } from "./handedness";
 
 // Axis convention (see catalog.ts): x = lateral, y = vertical, z = forward.
 const AXIS_LABEL: Record<Axis, string> = {
@@ -35,8 +36,14 @@ export function categoryLabel(c: TrickCategory): string {
 
 /**
  * Accessible name of the 3D canvas. A screen reader cannot see the scene, so the
- * name says which trick is playing; the info panel holds the description.
+ * name says which trick is playing, and for which side; the info panel holds
+ * the description.
  */
-export function sceneLabel(meta: Pick<TrickMeta, "nameJp" | "nameEn">): string {
-  return `${meta.nameJp}（${meta.nameEn}）の3Dアニメーション`;
+export function sceneLabel(meta: Pick<TrickMeta, "nameJp" | "nameEn">, spin: Spin): string {
+  return `${meta.nameJp}（${meta.nameEn}）の3Dアニメーション、${SPIN_LABEL[spin]}`;
 }
+
+export const SPIN_LABEL: Record<Spin, string> = {
+  left: "左回り",
+  right: "右回り",
+};
