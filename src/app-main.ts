@@ -16,6 +16,7 @@ import { hashForTrick, trickIdFromHash, trickIdOnHashChange } from "./lib/hash";
 import { sceneLabel } from "./lib/labels";
 import { STILL, buildFollowPath, followOffsetAt, type FollowPath } from "./lib/follow";
 import { escapeHtml, phraseHtml } from "./lib/phrases";
+import { isTap, type PressPoint } from "./lib/tap";
 import { PanelTabs } from "./ui/PanelTabs";
 
 /** URL of the optional skinned character, set at build time only when public/models/character.glb exists. */
@@ -128,8 +129,16 @@ export async function startApp() {
     state.set("time", t);
   });
 
-  // Click handling for annotations
+  // Tapping a label jumps to its moment; dragging from one turns the camera.
+  let press: PressPoint | null = null;
+  const pressPoint = (e: PointerEvent): PressPoint => ({ x: e.clientX, y: e.clientY, pointerId: e.pointerId });
   canvas.addEventListener("pointerdown", (e) => {
+    press = e.isPrimary ? pressPoint(e) : null; // a second finger makes it a pinch
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    const tapped = isTap(press, pressPoint(e));
+    press = null;
+    if (!tapped) return;
     const rect = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -163,13 +172,34 @@ export async function startApp() {
   // initial resize once layout settles
   requestAnimationFrame(resize);
 
+  // A paused, untouched view keeps showing the same picture, so it is not drawn
+  // again: studying a still pose should not keep the GPU busy. Anything that
+  // can change it keeps drawing for a moment, long enough for the camera's
+  // damping and the labels to settle.
+  const SETTLE_MS = 1500;
+  let drawUntil = 0;
+  const wake = () => {
+    drawUntil = performance.now() + SETTLE_MS;
+  };
+  for (const key of ["trickId", "time", "playing", "cameraMode", "showAxis", "showCom", "showAnnotations"] as const) {
+    state.subscribe(key, wake);
+  }
+  for (const type of ["pointerdown", "pointermove", "pointerup", "wheel", "webglcontextrestored"]) {
+    canvas.addEventListener(type, wake, { passive: true });
+  }
+  window.addEventListener("keydown", wake);
+  window.addEventListener("resize", wake);
+  document.addEventListener("visibilitychange", wake);
+  wake();
+
   // Main loop
   // THREE.Clock is deprecated since r183; Timer needs an explicit update() per frame.
   const timer = new THREE.Timer();
-  let lastDur = state.get("duration");
 
   const tick = () => {
+    requestAnimationFrame(tick);
     timer.update();
+    if (!state.get("playing") && performance.now() > drawUntil) return;
     const dt = timer.getDelta();
     player.update(dt);
     if (!follow.active) cameras.setFollow(0, 0, 1);
@@ -190,13 +220,7 @@ export async function startApp() {
     }
     timeline.syncFromTime(player.getTime());
 
-    // Detect external duration changes
-    if (state.get("duration") !== lastDur) {
-      lastDur = state.get("duration");
-    }
-
     stage.renderer.render(stage.scene, cameras.camera);
-    requestAnimationFrame(tick);
   };
   tick();
 }

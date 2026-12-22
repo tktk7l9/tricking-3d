@@ -25,6 +25,12 @@ describe("matchesQuery", () => {
     expect(matchesQuery(hay, "back flip")).toBe(true);
     expect(matchesQuery(hay, "BACKFLIP")).toBe(true);
   });
+  it("finds the words in any order, but needs all of them", () => {
+    const cork = normalizeSearch("ダブルコーク Double Cork double-cork");
+    expect(matchesQuery(cork, "コーク ダブル")).toBe(true);
+    expect(matchesQuery(cork, "cork　double")).toBe(true);
+    expect(matchesQuery(cork, "トリプル コーク")).toBe(false);
+  });
   it("rejects unrelated queries", () => {
     expect(matchesQuery(hay, "コーク")).toBe(false);
   });

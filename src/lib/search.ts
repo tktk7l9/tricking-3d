@@ -11,8 +11,10 @@ export function normalizeSearch(s: string): string {
     .replace(/[\s\-‐‑‒–—―ー・･_]/g, (c) => (c === "ー" ? c : ""));
 }
 
-/** `haystack` must already be normalized with normalizeSearch. */
+/**
+ * Every word of the query must appear, in any order ("コーク ダブル" finds
+ * ダブルコーク). `haystack` must already be normalized with normalizeSearch.
+ */
 export function matchesQuery(haystack: string, query: string): boolean {
-  const q = normalizeSearch(query);
-  return q === "" || haystack.includes(q);
+  return query.split(/\s+/).every((word) => haystack.includes(normalizeSearch(word)));
 }

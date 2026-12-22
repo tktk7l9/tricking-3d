@@ -137,6 +137,25 @@ describe("start screen", () => {
     vi.unstubAllGlobals();
   });
 
+  it("blames the connection, not the browser, when the 3D code could not be fetched", async () => {
+    vi.doMock("./app-main", () => {
+      throw new Error("Failed to fetch dynamically imported module");
+    });
+    renderTitleScreen();
+    await loadEntry();
+    const btn = document.getElementById("title-start")!;
+    btn.dispatchEvent(new Event("pointerenter")); // the failed preload stays quiet
+    await flush();
+    expect(queryByRole(document.body, "alert")).toBeNull();
+
+    await userEvent.click(btn);
+    await flush();
+    const alert = getByRole(document.body, "alert");
+    expect(alert.textContent).toContain("通信状況を確認");
+    expect(alert.textContent).not.toContain("WebGL");
+    vi.doMock("./app-main", () => ({ startApp }));
+  });
+
   it("boots immediately when the page has no start button", async () => {
     document.body.innerHTML = `<div id="app"></div>`;
     await loadEntry();
