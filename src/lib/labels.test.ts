@@ -26,8 +26,8 @@ describe("takeoffLabel / categoryLabel", () => {
 
 describe("sceneLabel", () => {
   it("names the 3D canvas after the trick that is playing", () => {
-    expect(sceneLabel({ nameJp: "バク宙", nameEn: "Backflip (Back Tuck)" })).toBe(
-      "バク宙（Backflip (Back Tuck)）の3Dアニメーション",
-    );
+    const trick = { nameJp: "バク宙", nameEn: "Backflip (Back Tuck)" };
+    expect(sceneLabel(trick, "left")).toBe("バク宙（Backflip (Back Tuck)）の3Dアニメーション、左回り");
+    expect(sceneLabel(trick, "right")).toBe("バク宙（Backflip (Back Tuck)）の3Dアニメーション、右回り");
   });
 });

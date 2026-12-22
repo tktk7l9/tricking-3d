@@ -32,6 +32,31 @@ describe("InfoPanel", () => {
     expect(host.classList.contains("info-panel")).toBe(true);
   });
 
+  it("shows the trick for the side the reader spins to, and keeps the focus on the switch", async () => {
+    const host = mountHost("aside");
+    const state = makeState({ trickId: "butterfly-twist" });
+    new InfoPanel(host, state);
+    const group = getByRole(host, "group", { name: "回る向き" });
+    expect(getAllByRole(group, "button").map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+      ["左回り", "true"],
+      ["右回り", "false"],
+    ]);
+    expect(getByText(host, "踏切").nextElementSibling!.textContent).toBe("左足");
+
+    await userEvent.click(getByRole(host, "button", { name: "右回り" }));
+    expect(state.get("spin")).toBe("right");
+    expect(getByText(host, "踏切").nextElementSibling!.textContent).toBe("右足");
+    expect(host.querySelector(".desc")!.textContent).toContain("右肩越しに床を見て踏み切った右足から着地");
+    expect(keypointButtons(host).map((b) => b.textContent)).toContain("0.76s右足踏切・胸を床へ");
+    const pressed = getByRole(host, "button", { name: "右回り" });
+    expect(pressed.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(pressed);
+
+    // The choice stays when another trick is opened.
+    state.set("trickId", "aerial");
+    expect(getByRole(host, "button", { name: "右回り" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("lets a long name wrap only between its words", () => {
     const host = mountHost("aside");
     new InfoPanel(host, makeState({ trickId: "sailor-moon-round" }));

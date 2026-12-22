@@ -1,7 +1,8 @@
 import type { AppState } from "../state/AppState";
 import { getTrick, type TrickMeta } from "../tricks/catalog";
 import { clampSeekTime } from "../lib/seek";
-import { axisLabel, categoryLabel, takeoffLabel } from "../lib/labels";
+import { SPIN_LABEL, axisLabel, categoryLabel, takeoffLabel } from "../lib/labels";
+import { trickForSpin, type Spin } from "../lib/handedness";
 import { escapeHtml, phraseHtml } from "../lib/phrases";
 import { hashForTrick } from "../lib/hash";
 import { prerequisitesOf, unlocksOf } from "../lib/progression";
@@ -18,15 +19,19 @@ export class InfoPanel {
     this.state = state;
     host.classList.add("info-panel");
 
-    state.subscribe("trickId", (id) => this.render(getTrick(id)), true);
+    state.subscribe("trickId", () => this.render(), true);
+    state.subscribe("spin", () => this.render());
     state.subscribe("time", (t) => this.highlightKeypoint(t));
   }
 
-  private render(t: TrickMeta) {
+  private render() {
+    const spin = this.state.get("spin");
+    const t = trickForSpin(getTrick(this.state.get("trickId")), spin);
     // Re-rendering removes whatever had focus in the panel (a link just
     // followed, or the name when the browser goes back); the new trick's name
-    // takes it instead of the page losing it.
+    // takes it instead of the page losing it. The spin switch keeps it.
     const hadFocus = this.host.contains(document.activeElement);
+    const onSpin = hadFocus && document.activeElement!.closest(".spin") !== null;
     this.host.innerHTML = `
       <h2 tabindex="-1">${phraseHtml(t.nameJp)}</h2>
       <div class="meta">${escapeHtml(t.nameEn)}</div>
@@ -38,7 +43,10 @@ export class InfoPanel {
         <dt>捻り軸</dt><dd>${axisLabel(t.twistAxis)}</dd>
         <dt>所要時間</dt><dd>${t.duration.toFixed(2)} s</dd>
       </dl>
-      <p class="hint">左回り（反時計回り）に回る人を基準にしています。右回りの人は左右を読み替えてください。</p>
+      <div class="spin" role="group" aria-label="回る向き">
+        ${spinButton("left", spin)}${spinButton("right", spin)}
+        <span class="hint">3D と説明の左右が入れ替わります</span>
+      </div>
       <p class="desc">${escapeHtml(t.description)}</p>
       <div class="keypoints">
         <h3>キーポイント <span class="hint">（押すとその瞬間で止まります）</span></h3>
@@ -46,7 +54,10 @@ export class InfoPanel {
       </div>
       ${progressionHtml(t)}
     `;
-    if (hadFocus) this.host.querySelector("h2")!.focus();
+    for (const btn of this.host.querySelectorAll<HTMLButtonElement>(".spin button")) {
+      btn.addEventListener("click", () => this.state.set("spin", btn.dataset.spin as Spin));
+    }
+    if (hadFocus) this.host.querySelector<HTMLElement>(onSpin ? ".spin .active" : "h2")!.focus();
 
     const list = this.host.querySelector(".kp-list") as HTMLDivElement;
     this.kpRoot = list;
@@ -91,6 +102,11 @@ export class InfoPanel {
       else this.kpButtons[i].removeAttribute("aria-current");
     }
   }
+}
+
+function spinButton(value: Spin, current: Spin): string {
+  const active = value === current;
+  return `<button type="button" class="hud-btn${active ? " active" : ""}" data-spin="${value}" aria-pressed="${active}">${SPIN_LABEL[value]}</button>`;
 }
 
 /** Where the trick sits in the progression: the tricks to learn first and the
