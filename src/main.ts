@@ -20,10 +20,16 @@ function load() {
   loadPromise ??= import("./app-main");
   return loadPromise;
 }
+/** Fetch ahead of the click. A failure is reported by the click itself. */
+function preload() {
+  load().catch(() => {});
+}
 
 async function boot() {
+  let loaded = false;
   try {
     const mod = await load();
+    loaded = true;
     if (titleOverlay) titleOverlay.remove();
     if (app) app.hidden = false;
     await mod.startApp();
@@ -32,13 +38,13 @@ async function boot() {
     document.querySelector<HTMLElement>("#hud-top .title-block")?.focus();
   } catch (e) {
     console.error(e);
-    showBootError(e);
+    showBootError(e, loaded);
   }
 }
 
 if (startBtn) {
-  startBtn.addEventListener("pointerenter", load, { once: true });
-  startBtn.addEventListener("touchstart", load, { once: true });
+  startBtn.addEventListener("pointerenter", preload, { once: true });
+  startBtn.addEventListener("touchstart", preload, { once: true });
   startBtn.addEventListener(
     "click",
     () => {
@@ -54,7 +60,7 @@ if (startBtn) {
 }
 
 /** Constructive boot-failure screen: what happened, why, and what to do next (SHIG 55). */
-function showBootError(e: unknown) {
+function showBootError(e: unknown, loaded: boolean) {
   // The error replaces the whole body, so it must carry the page's only <main>
   // landmark itself; role="alert" sits on an inner wrapper because it would
   // otherwise override the landmark role.
@@ -65,8 +71,9 @@ function showBootError(e: unknown) {
   const h = document.createElement("h1");
   h.textContent = "3D 表示を開始できませんでした";
   const p = document.createElement("p");
-  p.textContent =
-    "このブラウザでは 3D 描画（WebGL）が使えない可能性があります。再読み込みするか、Chrome・Safari・Edge の最新版でお試しください。";
+  p.textContent = loaded
+    ? "このブラウザでは 3D 描画（WebGL）が使えない可能性があります。再読み込みするか、Chrome・Safari・Edge の最新版でお試しください。"
+    : "3D 表示のデータを読み込めませんでした。通信状況を確認して、再読み込みしてください。";
   const retry = document.createElement("button");
   retry.type = "button";
   retry.textContent = "再読み込み";
