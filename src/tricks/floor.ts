@@ -20,6 +20,7 @@ import {
   soleBelow,
   worldPos,
   worldQuat,
+  type Arm,
 } from "./ik";
 import { CHANNELS, DEFAULTS, PoseTrack, rotationsOf, type Channel, type Pose } from "./pose";
 import { angularMomentum } from "./spin";
@@ -197,6 +198,10 @@ export class FloorRig {
       const local = frames.map((f) => f.local);
       way = this.findWay(body, observe(body, skel, local, authored), times, local, carry, way);
       frames = authored.map((pose, i) => this.settle(body, skel, pose, times[i], way!, i));
+    }
+    for (const side of ["handL", "handR"] as const) {
+      const elbow = side === "handL" ? "elbowL" : "elbowR";
+      steadyElbow(skel, frames, ARMS[side], times.map((t) => 1 - Math.max(0, ...this.hold(elbow, t).map((h) => h.hold))));
     }
     return frames.map((f, i) => ({ t: times[i], ...f }));
   }
@@ -409,8 +414,8 @@ export class FloorRig {
     }
     const gap = before && after ? after.t0 - before.t1 : Infinity;
     const out: { k: number; hold: number }[] = [];
-    if (before) out.push({ k: this.plants.indexOf(before), hold: 1 - smooth(before.t1, before.t1 + Math.min(AWAY, gap), t) });
-    if (after) out.push({ k: this.plants.indexOf(after), hold: smooth(after.t0 - Math.min(DOWN, gap), after.t0, t) });
+    if (before) out.push({ k: this.plants.indexOf(before), hold: 1 - smooth(before.t1, before.t1 + Math.min(AWAY, gap / 2), t) });
+    if (after) out.push({ k: this.plants.indexOf(after), hold: smooth(after.t0 - Math.min(DOWN, gap / 2), after.t0, t) });
     return out.filter((h) => h.hold > 0);
   }
 
@@ -542,6 +547,55 @@ function liftJoint(skel: Skeleton, local: Rotations, [up, lo, end]: [BoneKey, Bo
   const [a, b] = [now - goal, now + goal].map((x) => Math.atan2(Math.sin(x), Math.cos(x)));
   swing(skel, local, up, new THREE.Quaternion().setFromAxisAngle(axis, Math.abs(a) < Math.abs(b) ? a : b));
   return true;
+}
+
+/** Spread of the bell curve that steadies the elbows (seconds). */
+const STEADY = 0.05;
+
+/** The elbow of an arm whose hand is held somewhere may lie anywhere on a circle, and the
+ * place that follows from the pose can jump round it from one frame to the next. This
+ * evens out its way round the circle; the shoulder and the hand stay where they are.
+ * `free` says how much each frame may change. */
+function steadyElbow(skel: Skeleton, frames: { local: Rotations; hips: THREE.Vector3 }[], arm: Arm, free: number[]) {
+  // The angle round the circle, seen from the chest and followed from frame to frame.
+  let axis = new THREE.Vector3();
+  let out = new THREE.Vector3();
+  let angle = 0;
+  const way = frames.map(({ local, hips }, i) => {
+    place(skel, local, hips);
+    const chest = skel[arm.shoulder].parent!.matrixWorld.clone().invert();
+    const [root, joint, tip] = [arm.up, arm.lo, arm.hand].map((k) => worldPos(skel[k]).applyMatrix4(chest));
+    const line = tip.sub(root).normalize();
+    const side = joint.sub(root);
+    side.addScaledVector(line, -side.dot(line));
+    const bent = side.length();
+    side.normalize();
+    if (i > 0) {
+      const before = out.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(axis, line));
+      angle += Math.atan2(before.clone().cross(side).dot(line), before.dot(side));
+    }
+    axis = line;
+    out = side;
+    return { angle, weight: bent ** 2 + 1e-6 };
+  });
+  const width = Math.ceil(3 * STEADY * FPS);
+  frames.forEach(({ local, hips }, i) => {
+    let sum = 0;
+    let total = 0;
+    for (let k = Math.max(0, i - width); k <= Math.min(frames.length - 1, i + width); k++) {
+      const w = way[k].weight * Math.exp(-(((k - i) / FPS / STEADY) ** 2) / 2);
+      sum += w * way[k].angle;
+      total += w;
+    }
+    const by = free[i] * (sum / total - way[i].angle);
+    if (Math.abs(by) < 1e-3) return;
+    place(skel, local, hips);
+    const hand = worldQuat(skel[arm.hand]);
+    const line = worldPos(skel[arm.hand]).sub(worldPos(skel[arm.up])).normalize();
+    swing(skel, local, arm.up, new THREE.Quaternion().setFromAxisAngle(line, by));
+    liftJoint(skel, local, [arm.up, arm.lo, arm.hand]);
+    local[arm.hand].copy(worldQuat(skel[arm.lo]).invert().multiply(hand));
+  });
 }
 
 /** Turns a bone, and all that hangs from it, about its joint in the room. */

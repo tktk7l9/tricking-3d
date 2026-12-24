@@ -38,7 +38,7 @@ export class InfoPanel {
       <dl class="meta-grid">
         <dt>カテゴリ</dt><dd>${categoryLabel(t.category)}</dd>
         <dt>踏切</dt><dd>${takeoffLabel(t.takeoff)}</dd>
-        <dt>着地</dt><dd>${takeoffLabel(t.landing)}</dd>
+        <dt>${t.landing === "chair" || t.landing === "seat" ? "終わり" : "着地"}</dt><dd>${takeoffLabel(t.landing)}</dd>
         <dt>主回転軸</dt><dd>${axisLabel(t.primaryAxis)}</dd>
         <dt>捻り軸</dt><dd>${axisLabel(t.twistAxis)}</dd>
         <dt>所要時間</dt><dd>${t.duration.toFixed(2)} s</dd>

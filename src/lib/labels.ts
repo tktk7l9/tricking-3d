@@ -12,14 +12,16 @@ export function axisLabel(a: Axis | undefined): string {
   return a ? AXIS_LABEL[a] : "なし";
 }
 
-const TAKEOFF_LABEL: Record<TrickMeta["takeoff"] | TrickMeta["landing"], string> = {
+const TAKEOFF_LABEL: Record<TrickMeta["landing"], string> = {
   both: "両足",
   left: "左足",
   right: "右足",
+  chair: "チェアフリーズ",
+  seat: "座りポーズ",
 };
 
-/** Label for a takeoff or landing leg. */
-export function takeoffLabel(t: TrickMeta["takeoff"] | TrickMeta["landing"]): string {
+/** Label for a takeoff leg, or for the leg or the hold a trick ends on. */
+export function takeoffLabel(t: TrickMeta["landing"]): string {
   return TAKEOFF_LABEL[t];
 }
 

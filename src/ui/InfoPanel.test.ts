@@ -32,6 +32,15 @@ describe("InfoPanel", () => {
     expect(host.classList.contains("info-panel")).toBe(true);
   });
 
+  it("names the freeze or the pose a power move ends in", () => {
+    const host = mountHost("aside");
+    const state = makeState({ trickId: "windmill" });
+    new InfoPanel(host, state);
+    expect(getByText(host, "終わり", { selector: "dt" }).nextElementSibling!.textContent).toBe("チェアフリーズ");
+    state.set("trickId", "back-spin");
+    expect(getByText(host, "終わり", { selector: "dt" }).nextElementSibling!.textContent).toBe("座りポーズ");
+  });
+
   it("shows the trick for the side the reader spins to, and keeps the focus on the switch", async () => {
     const host = mountHost("aside");
     const state = makeState({ trickId: "butterfly-twist" });

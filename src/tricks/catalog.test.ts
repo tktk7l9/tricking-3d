@@ -23,10 +23,16 @@ describe("trick catalog", () => {
       expect(ts[ts.length - 1]).toBe(1);
       for (let i = 1; i < ts.length; i++) expect(ts[i]).toBeGreaterThan(ts[i - 1]);
       const labels = t.keypoints.map((k) => k.label);
+      const last = labels[labels.length - 1];
+      if (t.category === "power") {
+        // In through the NY, and out with a freeze or a pose that is held.
+        expect(labels.slice(0, 5), t.id).toEqual(["構え", "右足を交差させて踏み出す", "腕を振り上げてNYの構え", "右手をつく", "左手をつく"]);
+        expect(last, t.id).toMatch(t.landing === "chair" ? /チェアフリーズ/ : /ポーズ$/);
+        continue;
+      }
       const landings = labels.filter((l) => /着地|接地/.test(l));
       expect(landings.length, t.id).toBeGreaterThan(0);
       // A trick that ends on one leg holds the landing; the others stand up out of it.
-      const last = labels[labels.length - 1];
       if (!landings.includes(last)) expect(last, t.id).toMatch(/^立ち上がる/);
     }
   });
