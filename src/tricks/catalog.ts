@@ -40,7 +40,8 @@ export type TrickMeta = {
  * Handedness: every trick is modelled for a left-twisting tricker, i.e. all
  * spins are counter-clockwise seen from above. For such a tricker the inside
  * (round) kick is the right leg, the outside (hook) kick is the left leg, cheat
- * takeoffs push off the right foot, and twisting flips twist to the left.
+ * takeoffs push off the right foot, and twisting flips twist to the left. Only
+ * the full unfull twists to the right first, to come back on the good side.
  * trickForSpin (src/lib/handedness.ts) mirrors every "left"/"right" below for
  * right-twisters.
  *
@@ -1955,6 +1956,33 @@ export const TRICKS: TrickMeta[] = [
       { t: 1.0, label: "立ち上がる" },
     ],
     duration: 4.35,
+  },
+  {
+    id: "full-unfull",
+    nameJp: "フルアンフル（フルアンワインド）",
+    nameEn: "Full Unfull (Full Unwind)",
+    category: "twist",
+    primaryAxis: "x",
+    twistAxis: "y",
+    takeoff: "both",
+    landing: "both",
+    prerequisites: ["full"],
+    description:
+      "1回のバク宙の中で、片側へ1回ひねり、逆向きに1回ひねり戻す技。ロンダートから両足で踏み切り、先に苦手な側の右へひねる。ひねり切る直前に逆さで体を開いて床を見たら、左脚の蹴りと右腕の振り込みをきっかけに得意な左へひねり返し、両足で着地する。空中では床を押せないので、体の軸を反対側へ傾け直すことでひねりの向きが変わる。左右どちらのフルもできることが前提。",
+    keypoints: [
+      { t: 0.0, label: "構え" },
+      { t: 0.095, label: "助走" },
+      { t: 0.452, label: "ロンダートで勢いを後ろ向きの回転に変える" },
+      { t: 0.567, label: "両足で床をとらえ、上体を起こす" },
+      { t: 0.593, label: "両足踏切・右へひねり始める" },
+      { t: 0.64, label: "1回目のひねり（右）" },
+      { t: 0.681, label: "開いて床を見る" },
+      { t: 0.7, label: "左脚の蹴りと右腕でひねり返す" },
+      { t: 0.735, label: "2回目のひねり（左）" },
+      { t: 0.771, label: "両足で接地" },
+      { t: 1.0, label: "立ち上がる" },
+    ],
+    duration: 4.4,
   },
   {
     id: "full-late-round",

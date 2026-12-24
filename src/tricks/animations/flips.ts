@@ -1280,6 +1280,30 @@ export function buildDoubleFull(): Rig {
   return r;
 }
 
+/** Full Unfull (Full Unwind): one back flip with a full twist to each side. The
+ * body twists to the right first, opens upside down just before that twist is
+ * done to see the floor, and twists back to the left: the left leg kicks and the
+ * right arm is thrown across. Nothing pushes against it in the air, so the
+ * twist can only turn round because the body tips over to its other side. */
+export function buildFullUnfull(): Rig {
+  const D = 1.9;
+  const r = new Rig(D);
+  roundoffPunch(r, 0.33);
+  r.flight(0.33, 0.8, { travel: [0, -0.4] });
+  r.at(0.41, { pitch: -75, roll: -16, twist: -140, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, -10), ...head(-10, -15) });
+  r.at(0.48, { pitch: -120, roll: -17, twist: -285, ...legL(30, 5, 25), ...legR(30, -5, 25), ...armsTight, ...torso(12, 0, -5), ...head(-10, -20) });
+  // Opens: the arms go out and the head goes back to look for the floor.
+  r.at(0.545, { pitch: -165, roll: -6, twist: -350, ...legL(20, 10, 15), ...legR(10, -8, 20), ...armL(95, 80, 15), ...armR(95, -80, 15), ...torso(-8, 0, 0), ...head(-35, 0) });
+  // The left leg kicks and the right arm swings across: the twist turns round.
+  r.at(0.6, { pitch: -205, roll: 4, twist: -325, ...legL(45, 5, 10), ...legR(5, -5, 25), ...armL(100, 80, 30), ...armR(85, 10, 40), ...torso(5, 0, 20), ...head(-25, 15) });
+  r.at(0.67, { pitch: -265, roll: 17, twist: -195, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(8, 0, 10), ...head(-5, 15) });
+  r.at(0.735, { pitch: -320, roll: 15, twist: -70, ...legL(30, 5, 30), ...legR(30, -5, 30), ...armsTight, ...torso(12, 0, 5), ...head(0, 5) });
+  r.at(0.8, { pitch: -360, roll: 0, twist: 0, ...landStance, ...armsWide, ...torso(15, 0, 0), ...head(5, 0) });
+  r.pin("L", 0.8, 1);
+  r.at(1, { pitch: -360, roll: 0, twist: 0, ...landStance, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
+  return r;
+}
+
 /** Full Doubleleg: the full twist finished with a doubleleg: as the twist
  * ends and the body comes upright, both legs fold up together and swing round
  * straight as one before both feet land. */

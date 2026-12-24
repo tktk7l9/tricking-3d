@@ -113,6 +113,7 @@ export const RATINGS: Record<string, readonly [difficulty: number, rarity: numbe
   "rodeo-full": [6, 3],
   "full-swipe": [7, 2],
   "full-down": [6, 4],
+  "full-unfull": [8, 5],
   "full-late-round": [7, 4],
   "full-scissor": [6, 3],
   "double-full": [7, 2],

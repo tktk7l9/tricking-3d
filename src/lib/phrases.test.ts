@@ -12,6 +12,7 @@ describe("nameTokens", () => {
   it("matches the longest word, so compounds such as バタフライキック stay whole", () => {
     expect(nameTokens("バタフライキックスイッチ")).toEqual(["バタフライキック", "スイッチ"]);
     expect(nameTokens("トルネードサイドキック")).toEqual(["トルネード", "サイドキック"]);
+    expect(nameTokens("フルアンフル")).toEqual(["フル", "アンフル"]);
   });
 
   it("keeps text that is not a known word in one piece", () => {
