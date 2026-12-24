@@ -14,7 +14,7 @@ const TYPING_TAGS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
 
 /**
  * Map a keydown to a playback action. Keys are left alone while the user is in
- * a form control (search box, speed select, slider) so native behaviour wins.
+ * a form control (search box, sort order, slider) so native behaviour wins.
  */
 export function shortcutFor(e: KeyInput): ShortcutAction | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;

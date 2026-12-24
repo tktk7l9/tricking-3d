@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { fireEvent, getByLabelText, getByRole, getByText } from "@testing-library/dom";
+import { fireEvent, getAllByRole, getByLabelText, getByRole, getByText } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { Timeline } from "./Timeline";
 import { FRAME } from "../lib/seek";
@@ -19,6 +19,11 @@ function setup(overrides = {}) {
   return { host, state, timeline };
 }
 
+const speedButtons = (host: HTMLElement) =>
+  getAllByRole(getByRole(host, "group", { name: "再生速度" }), "button");
+const pressed = (buttons: HTMLElement[]) =>
+  buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
+
 describe("Timeline", () => {
   it("shows the time label and a 1× speed by default", () => {
     const { host } = setup({ time: 0.4, duration: 1.6 });
@@ -27,9 +32,9 @@ describe("Timeline", () => {
     const slider = getByLabelText(host, "再生位置") as HTMLInputElement;
     expect(slider.getAttribute("aria-valuetext")).toBe("0.40秒 / 1.60秒");
     expect(getByRole(document.body, "region", { name: "再生" })).toBe(host);
-    const speed = getByLabelText(host, "再生速度") as HTMLSelectElement;
-    expect(speed.value).toBe("1");
-    expect(Array.from(speed.options).map((o) => o.textContent)).toEqual([
+    const speeds = speedButtons(host);
+    expect(pressed(speeds)).toEqual(["1×"]);
+    expect(speeds.map((b) => b.textContent)).toEqual([
       "0.1×",
       "0.25×",
       "0.5×",
@@ -85,13 +90,18 @@ describe("Timeline", () => {
     expect(state.get("time")).toBeGreaterThan(1.59);
   });
 
-  it("changes the playback speed from the select", async () => {
-    const { host, state } = setup();
-    const speed = getByLabelText(host, "再生速度") as HTMLSelectElement;
-    await userEvent.selectOptions(speed, "0.5");
+  it("changes the playback speed with one press, and marks the speed in use", async () => {
+    const { host, state } = setup({ playing: true });
+    await userEvent.click(getByRole(host, "button", { name: "0.5×で再生" }));
     expect(state.get("speed")).toBe(0.5);
-    await userEvent.selectOptions(speed, "2");
+    expect(pressed(speedButtons(host))).toEqual(["0.5×"]);
+    expect(state.get("playing")).toBe(true);
+
+    getByRole(host, "button", { name: "2×で再生" }).focus();
+    await userEvent.keyboard(" ");
     expect(state.get("speed")).toBe(2);
+    expect(pressed(speedButtons(host))).toEqual(["2×"]);
+    expect(state.get("playing")).toBe(true); // Space on a speed is not the play shortcut
   });
 
   it("syncFromTime moves the slider and label without touching state", () => {

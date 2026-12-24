@@ -33,18 +33,27 @@ export class Timeline {
     this.timeLabel.className = "tl-time";
     this.timeLabel.textContent = "0.00 / 0.00 s";
 
-    const speed = document.createElement("select");
-    speed.className = "tl-speed";
-    speed.setAttribute("aria-label", "再生速度");
+    // Buttons on the page, not a <select>: its menu is drawn by the browser, and
+    // the one in the Claude desktop app was seen closing it as soon as it opened.
+    const speeds = document.createElement("div");
+    speeds.className = "tl-speed";
+    speeds.setAttribute("role", "group");
+    speeds.setAttribute("aria-label", "再生速度");
     for (const s of SPEEDS) {
-      const opt = document.createElement("option");
-      opt.value = String(s);
-      opt.textContent = `${s.toString().replace(/\.0+$/, "")}×`;
-      if (s === 1) opt.selected = true;
-      speed.appendChild(opt);
+      const b = button(`${s}×`, "tl-button", `${s}×で再生`);
+      b.addEventListener("click", () => state.set("speed", s));
+      state.subscribe(
+        "speed",
+        (current) => {
+          b.classList.toggle("active", current === s);
+          b.setAttribute("aria-pressed", String(current === s));
+        },
+        true,
+      );
+      speeds.appendChild(b);
     }
 
-    host.append(this.playBtn, stepBack, stepFwd, scrub, this.timeLabel, speed);
+    host.append(this.playBtn, stepBack, stepFwd, scrub, this.timeLabel, speeds);
 
     // Wiring
     const togglePlay = () => state.set("playing", !state.get("playing"));
@@ -61,9 +70,6 @@ export class Timeline {
       const d = state.get("duration");
       // The far right of the slider is the landing pose, not a wrap back to 0.
       state.set("time", clampSeekTime(u * d, d));
-    });
-    speed.addEventListener("change", () => {
-      state.set("speed", parseFloat(speed.value));
     });
 
     // Keyboard shortcuts for the most frequent analysis actions (SHIG 22).
