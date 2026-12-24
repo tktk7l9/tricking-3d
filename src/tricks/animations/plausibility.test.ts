@@ -131,16 +131,20 @@ describe.each([
     return best;
   }
 
-  /** Degrees the body turns about its own long axis over some samples: its twist,
-   * whichever way up it is (the yaw also changes when a body goes over). */
-  function twistOver(samples: Sample[]): number {
+  /** Degrees the body has turned to the left about its own long axis by each sample:
+   * its twist, whichever way up it is (the yaw also changes when a body goes over). */
+  function twistPath(samples: Sample[]): number[] {
     let total = 0;
-    for (let i = 1; i < samples.length; i++) {
-      const step = samples[i - 1].turned.clone().invert().multiply(samples[i].turned);
+    return samples.map((s, i) => {
+      if (i === 0) return 0;
+      const step = samples[i - 1].turned.clone().invert().multiply(s.turned);
       total += 2 * Math.atan2(step.w < 0 ? -step.y : step.y, Math.abs(step.w));
-    }
-    return Math.abs((total * 180) / Math.PI);
+      return (total * 180) / Math.PI;
+    });
   }
+
+  /** Degrees of twist over some samples, to either side. */
+  const twistOver = (samples: Sample[]) => Math.abs(twistPath(samples)[samples.length - 1]);
 
   function expectLeg(s: Sample, leg: TrickMeta["takeoff"], what: string) {
     const diff = s.left - s.right;
@@ -1051,6 +1055,32 @@ describe.each([
       };
       expect(early("full-down")).toBeLessThan(60);
       expect(early("full")).toBeGreaterThan(110);
+    });
+  });
+
+  describe("full unfull", () => {
+    const flight = (id: string) => {
+      const samples = sampleClip(byId(id), FINE);
+      const [a, b] = longestFlight(samples)!;
+      const air = samples.slice(a, b + 1);
+      const twist = twistPath(air);
+      return { air, twist, turnsBack: twist.indexOf(Math.min(...twist)) };
+    };
+
+    it("twists once to the right, turns round upside down and twists once back, where the full only twists left", () => {
+      const { air, twist, turnsBack } = flight("full-unfull");
+      expect(twist[turnsBack], "first twist, to the right").toBeLessThan(-300);
+      expect(inverted(air[turnsBack]), "upside down between the twists").toBe(true);
+      expect(twist[twist.length - 1] - twist[turnsBack], "second twist, to the left").toBeGreaterThan(270);
+      expect(Math.min(...flight("full").twist), "the full never twists right").toBeGreaterThan(-5);
+    });
+
+    it("turns the twist round by tipping over to its other side, as nothing can push against it in the air", () => {
+      const { air, turnsBack } = flight("full-unfull");
+      const leansLeft = air.map((s) => new THREE.Vector3(0, 1, 0).applyQuaternion(s.turned).x);
+      const mean = (part: number[]) => part.reduce((a, b) => a + b, 0) / part.length;
+      expect(mean(leansLeft.slice(0, turnsBack)), "first twist").toBeGreaterThan(0.05);
+      expect(mean(leansLeft.slice(turnsBack)), "second twist").toBeLessThan(-0.05);
     });
   });
 
