@@ -2,15 +2,15 @@
  *
  * The camera presets look at a fixed point above the origin. Tricks that cover
  * ground (cartwheel, raiz, cheat kicks) used to drift to the edge of the view.
- * Instead of chasing the hips frame by frame, the horizontal hips path baked for
- * the trick is smoothed once (zero-lag Gaussian), so the camera glides with the
- * body without echoing every bounce, and the offset is a pure function of the
- * clip time: scrubbing, frame stepping and looping all frame the same way.
+ * Instead of chasing the body frame by frame, the horizontal path of its centre
+ * of mass is smoothed once per trick (zero-lag Gaussian), so the camera glides
+ * with the body without echoing every bounce, and the offset is a pure function
+ * of the clip time: scrubbing, frame stepping and looping all frame the same way.
  *
- * Tricks whose hips stay near the start keep the exact fixed framing.
+ * Tricks whose centre of mass stays near the start keep the exact fixed framing.
  */
 
-/** Hips that never leave this radius (metres) count as staying in place. */
+/** A centre of mass that never leaves this radius (metres) counts as staying in place. */
 export const IN_PLACE_RADIUS = 0.6;
 /** Standard deviation of the smoothing kernel, in seconds of clip time. */
 export const SMOOTHING_SECONDS = 0.22;
@@ -19,7 +19,7 @@ export type FollowPath = {
   /** false: the trick stays in place and the camera keeps its fixed framing */
   active: boolean;
   duration: number;
-  /** smoothed horizontal hips offset from the start, evenly sampled over [0, duration] */
+  /** smoothed horizontal offset of the centre of mass from the start, evenly sampled over [0, duration] */
   xs: number[];
   zs: number[];
   /** framing without camera motion (prefers-reduced-motion): middle of the travelled area, from the start */
@@ -31,7 +31,7 @@ export type FollowPath = {
 export const STILL: FollowPath = { active: false, duration: 0, xs: [0], zs: [0], center: { x: 0, z: 0 }, zoom: 1 };
 
 /**
- * Build the follow path from hips positions sampled evenly over the clip
+ * Build the follow path from positions of the centre of mass sampled evenly over the clip
  * (xyz triplets, first sample at t = 0, last at t = duration).
  */
 export function buildFollowPath(points: ArrayLike<number>, duration: number): FollowPath {

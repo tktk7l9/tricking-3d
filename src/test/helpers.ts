@@ -13,6 +13,8 @@ export function makeState(overrides: Partial<AppStateShape> = {}): AppState {
     showCom: true,
     showAnnotations: true,
     spin: "left",
+    figure: "man",
+    figureStatus: "shown",
     ...overrides,
   });
 }

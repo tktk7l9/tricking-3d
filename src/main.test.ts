@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 
 // The real app needs WebGL; replace it with a spy that resolves or rejects per test.
 const startApp = vi.fn<() => Promise<void>>();
-vi.mock("./app-main", () => ({ startApp }));
+vi.mock("./app-main", () => ({ startApp, ready: Promise.resolve() }));
 
 function renderTitleScreen() {
   document.body.innerHTML = `
@@ -89,7 +89,7 @@ describe("start screen", () => {
     let loads = 0;
     vi.doMock("./app-main", () => {
       loads++;
-      return { startApp };
+      return { startApp, ready: Promise.resolve() };
     });
     renderTitleScreen();
     await loadEntry();
@@ -153,7 +153,25 @@ describe("start screen", () => {
     const alert = getByRole(document.body, "alert");
     expect(alert.textContent).toContain("通信状況を確認");
     expect(alert.textContent).not.toContain("WebGL");
-    vi.doMock("./app-main", () => ({ startApp }));
+    vi.doMock("./app-main", () => ({ startApp, ready: Promise.resolve() }));
+  });
+
+  it("keeps the title screen up until the figure has loaded", async () => {
+    let loaded = () => {};
+    const ready = new Promise<void>((resolve) => (loaded = resolve));
+    vi.doMock("./app-main", () => ({ startApp, ready }));
+    renderTitleScreen();
+    await loadEntry();
+    await userEvent.click(document.getElementById("title-start")!);
+    await flush();
+    expect(document.getElementById("title-overlay")).not.toBeNull();
+    expect(startApp).not.toHaveBeenCalled();
+
+    loaded();
+    await flush();
+    expect(document.getElementById("title-overlay")).toBeNull();
+    expect(startApp).toHaveBeenCalledTimes(1);
+    vi.doMock("./app-main", () => ({ startApp, ready: Promise.resolve() }));
   });
 
   it("boots immediately when the page has no start button", async () => {

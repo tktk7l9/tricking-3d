@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Character } from "./Character";
+import type { Figure } from "./figures";
 import { buildClipFor } from "../tricks/animations/index";
 
 export class AnimationPlayer {
@@ -9,6 +10,7 @@ export class AnimationPlayer {
     clip: THREE.AnimationClip;
     action: THREE.AnimationAction;
     trickId: string;
+    figure: Figure;
   } | null = null;
   private speed = 1;
   private playing = true;
@@ -18,23 +20,26 @@ export class AnimationPlayer {
     this.mixer = new THREE.AnimationMixer(character.root);
   }
 
+  /** Plays a trick from its start, with the motion of the body of the figure shown now. */
   loadTrick(trickId: string) {
-    if (this.current?.trickId === trickId) return;
+    const { figure } = this.character;
+    if (this.current?.trickId === trickId && this.current.figure === figure) return;
 
     if (this.current) {
       this.current.action.stop();
-      this.mixer.uncacheAction(this.current.clip, this.character.root);
+      this.mixer.uncacheRoot(this.character.root);
+      this.mixer.uncacheClip(this.current.clip);
     }
     this.character.resetPose();
 
-    const clip = buildClipFor(trickId);
+    const clip = buildClipFor(trickId, figure.body);
     const action = this.mixer.clipAction(clip);
     action.setLoop(THREE.LoopRepeat, Infinity);
     action.clampWhenFinished = false;
     action.timeScale = 1; // master speed handled by mixer.update multiplier
     action.play();
 
-    this.current = { clip, action, trickId };
+    this.current = { clip, action, trickId, figure };
     this.setTime(0);
     this.setPlaying(this.playing);
   }

@@ -3,7 +3,7 @@ import type { Character } from "../character/Character";
 import type { AnimationPlayer } from "../character/AnimationPlayer";
 import { clampSeekTime } from "../lib/seek";
 
-const SAMPLES = 90;
+const SAMPLES = 180;
 
 export class ComTracer {
   readonly line: THREE.Line;
@@ -25,6 +25,7 @@ export class ComTracer {
       color: 0xffd166,
       transparent: true,
       opacity: 0.9,
+      toneMapped: false,
     });
     this.line = new THREE.Line(geom, mat);
     this.line.frustumCulled = false;
@@ -34,7 +35,7 @@ export class ComTracer {
     this.line.visible = v;
   }
 
-  /** Hips positions from the last bake (xyz triplets evenly spread over the clip). */
+  /** Centre of mass positions from the last bake (xyz triplets evenly spread over the clip). */
   get samples(): Float32Array {
     return this.positions;
   }
@@ -53,7 +54,7 @@ export class ComTracer {
       // last frame instead so the trace (and the camera follow) ends where the
       // trick lands.
       player.setTime(clampSeekTime((duration * i) / (SAMPLES - 1), duration));
-      this.character.bones.hips.getWorldPosition(tmp);
+      this.character.getCentreOfMass(tmp);
       this.positions[i * 3 + 0] = tmp.x;
       this.positions[i * 3 + 1] = tmp.y;
       this.positions[i * 3 + 2] = tmp.z;

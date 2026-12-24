@@ -37,8 +37,8 @@ export const head = (nod = 0, turn = 0, tilt = 0): Pose => ({ nod, turn, headTil
 export const armsDown: Pose = { ...armL(10), ...armR(10) };
 /** Both arms straight overhead (vertical drive at takeoff). */
 export const armsUp: Pose = { ...armL(170, 70), ...armR(170, -70) };
-/** T-position. */
-export const armsWide: Pose = { ...armL(90, 90), ...armR(90, -90) };
+/** Arms out to the sides for balance: a little forward, the elbows soft. */
+export const armsWide: Pose = { ...armL(78, 74, 28), ...armR(78, -74, 28) };
 /** Arms hugged across the chest (tight twist / tuck). */
 export const armsTight: Pose = { ...armL(70, -20, 120), ...armR(70, 20, 120) };
 /** Arms swung back behind the hips (flip load). */

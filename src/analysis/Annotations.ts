@@ -91,7 +91,7 @@ export class Annotations {
     geom.setDrawRange(0, 0);
     this.leaders = new THREE.LineSegments(
       geom,
-      new THREE.LineBasicMaterial({ color: 0x78c8ff, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false }),
+      new THREE.LineBasicMaterial({ color: 0x78c8ff, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, toneMapped: false }),
     );
     this.leaders.frustumCulled = false;
     this.leaders.renderOrder = 998;
@@ -385,6 +385,7 @@ function makeLabelSprite(map: THREE.CanvasTexture): THREE.Sprite {
     transparent: true,
     depthTest: false,
     depthWrite: false,
+    toneMapped: false,
   });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(0.45, 0.14, 1);
@@ -415,7 +416,7 @@ function makeMarkerSprite(n: number): THREE.Sprite {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   sprite.renderOrder = 999;
   return sprite;
 }

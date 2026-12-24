@@ -47,12 +47,14 @@ export class InfoPanel {
         ${spinButton("left", spin)}${spinButton("right", spin)}
         <span class="hint">3D と説明の左右が入れ替わります</span>
       </div>
+      <p class="limbs"><span class="left">青が左の手足</span><span class="right">オレンジが右の手足</span></p>
       <p class="desc">${escapeHtml(t.description)}</p>
       <div class="keypoints">
         <h3>キーポイント <span class="hint">（押すとその瞬間で止まります）</span></h3>
         <div class="kp-list"></div>
       </div>
       ${progressionHtml(t)}
+      <p class="credits"><a href="/licenses.txt">人物モデルの出典とライセンス</a></p>
     `;
     for (const btn of this.host.querySelectorAll<HTMLButtonElement>(".spin button")) {
       btn.addEventListener("click", () => this.state.set("spin", btn.dataset.spin as Spin));

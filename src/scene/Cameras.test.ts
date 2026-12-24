@@ -26,7 +26,7 @@ describe("Cameras.setMode", () => {
     cams.setMode("front");
     for (let i = 0; i < 60; i++) cams.update();
     expect(cams.camera.position.x).toBeCloseTo(0, 5);
-    expect(cams.camera.position.y).toBeCloseTo(1.4, 5);
+    expect(cams.camera.position.y).toBeCloseTo(1.65, 5);
     expect(cams.camera.position.z).toBeCloseTo(5, 5);
     expect(cams.getMode()).toBe("front");
   });
@@ -60,7 +60,7 @@ describe("Cameras.setFollow", () => {
     cams.setFollow(1.5, 2);
     for (let i = 0; i < 30; i++) cams.update();
     expect(cams.camera.position.x).toBeCloseTo(6.5, 5);
-    expect(cams.camera.position.y).toBeCloseTo(1.4, 5);
+    expect(cams.camera.position.y).toBeCloseTo(1.65, 5);
     expect(cams.camera.position.z).toBeCloseTo(2, 5);
     expect(cams.controls.target.x).toBeCloseTo(1.5, 5);
     expect(cams.controls.target.z).toBeCloseTo(2, 5);
@@ -92,12 +92,12 @@ describe("Cameras.setFollow", () => {
     const cams = new Cameras(fakeCanvas());
     cams.setMode("front");
     cams.setFollow(0, 0, 1.5);
-    expect(cams.camera.position.y).toBeCloseTo(1.6, 5);
+    expect(cams.camera.position.y).toBeCloseTo(1.85, 5);
     expect(cams.camera.position.z).toBeCloseTo(7.5, 5);
     cams.setMode("side");
     expect(cams.camera.position.x).toBeCloseTo(7.5, 5);
     cams.setFollow(0, 0, 1);
     expect(cams.camera.position.x).toBeCloseTo(5, 5);
-    expect(cams.camera.position.y).toBeCloseTo(1.4, 5);
+    expect(cams.camera.position.y).toBeCloseTo(1.65, 5);
   });
 });

@@ -33,7 +33,7 @@ describe("public/_headers", () => {
   it("limits where the page can load images, fonts and connections from", () => {
     expect(csp).toContain("img-src 'self' data: blob:;");
     expect(csp).toContain("font-src 'self' data:;");
-    expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com;");
+    expect(csp).toContain("connect-src 'self' blob: https://cloudflareinsights.com;");
     expect(csp).toContain("worker-src 'self' blob:;");
   });
 

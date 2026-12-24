@@ -1,4 +1,6 @@
-import * as THREE from "three";
+import type * as THREE from "three";
+import type { Body } from "../body";
+import type { Rig } from "../rig";
 import {
   build540,
   build540Gyro,
@@ -205,7 +207,7 @@ import {
  * also solves foot and hand contact and ballistic flight. */
 
 /* ============================ Registry ============================ */
-type Factory = () => THREE.AnimationClip;
+type Factory = () => Rig;
 
 export const TRICK_FACTORIES: Record<string, Factory> = {
   // vertical kicks
@@ -407,8 +409,9 @@ export const TRICK_FACTORIES: Record<string, Factory> = {
   "double-sideflip": buildDoubleSideflip,
 };
 
-export function buildClipFor(trickId: string): THREE.AnimationClip {
+/** The motion of a trick, solved for a body of these measures. */
+export function buildClipFor(trickId: string, body: Body): THREE.AnimationClip {
   const f = TRICK_FACTORIES[trickId];
   if (!f) throw new Error(`no animation factory for trick: ${trickId}`);
-  return f();
+  return f().build(trickId, body);
 }

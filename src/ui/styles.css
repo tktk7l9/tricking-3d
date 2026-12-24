@@ -73,13 +73,27 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
 }
 
 /* HUD overlays inside viewport */
-#hud-top, #hud-camera, #hud-overlays {
+#hud-top, #hud-camera, #hud-overlays, #hud-figure {
   position: absolute;
   pointer-events: none;
 }
 #hud-top { top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
 #hud-camera { top: 12px; right: 14px; display: flex; gap: 6px; pointer-events: auto; }
 #hud-overlays { bottom: 12px; left: 14px; display: flex; gap: 8px; pointer-events: auto; }
+#hud-figure { bottom: 12px; right: 14px; }
+#hud-figure .choices { display: flex; justify-content: flex-end; gap: 6px; pointer-events: auto; }
+#hud-figure .choices[aria-busy="true"] .active { opacity: 0.6; }
+#hud-figure p {
+  width: fit-content;
+  max-width: 260px;
+  margin: 0 0 8px auto;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(22, 26, 33, 0.85);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#hud-figure p:empty { display: none; }
 
 .title-block { pointer-events: none; margin: 0; font-weight: 400; }
 .title-block .jp { display: block; font-size: 22px; font-weight: 700; }
@@ -187,6 +201,26 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   line-height: 1.5;
   color: var(--muted);
 }
+.info-panel .credits { margin: 20px 0 0; font-size: 11px; }
+.info-panel .credits a { color: var(--muted); }
+/* The colours of the figure's limbs. */
+.info-panel .limbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.info-panel .limbs span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+.info-panel .limbs .left::before { background: #1f7ae0; }
+.info-panel .limbs .right::before { background: #f0641e; }
 .info-panel .keypoints {
   margin-top: 16px;
   border-top: 1px solid var(--border);
@@ -346,6 +380,10 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
 
 @media (max-width: 1100px) {
   #app { grid-template-columns: 220px 1fr 240px; }
+  .title-block { max-width: calc(100% - 210px); }
+  /* One row does not hold both groups of buttons. */
+  #hud-overlays { flex-wrap: wrap; max-width: calc(100% - 84px); }
+  #hud-figure .choices { flex-direction: column; align-items: flex-end; gap: 4px; }
 }
 
 /* Boot failure screen */
@@ -429,7 +467,8 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   .tl-time { margin-left: auto; }
   #hud-top { top: 8px; left: 10px; right: 10px; }
   #hud-camera { top: 8px; right: 10px; gap: 4px; }
-  #hud-overlays { bottom: 8px; left: 10px; gap: 6px; flex-wrap: wrap; }
+  #hud-overlays { bottom: 8px; left: 10px; gap: 6px; }
+  #hud-figure { bottom: 8px; right: 10px; }
   .title-block { max-width: calc(100% - 200px); }
   .title-block .jp { font-size: 17px; }
   .title-block .en { font-size: 11px; }

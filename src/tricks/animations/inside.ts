@@ -1,4 +1,3 @@
-import type * as THREE from "three";
 import { Rig } from "../rig";
 import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, legsAbsorb, settle, stepDownBehind, torso } from "./poses";
 
@@ -47,7 +46,7 @@ function butterflySetup(r: Rig) {
 }
 
 /** Butterfly kick: horizontal flat spin, right leg then left leg swing up, land on the right foot. */
-export function buildButterflyKick(): THREE.AnimationClip {
+export function buildButterflyKick(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   butterflySetup(r);
@@ -92,13 +91,13 @@ export function buildButterflyKick(): THREE.AnimationClip {
   settle(r, "L", 0.88, 0.94, { heading: 360, pitch: 0 });
   r.at(0.88, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly");
+  return r;
 }
 
 /** Butterfly Kick Switch: the butterfly kick's takeoff and flat swing, but the
  * legs switch in the air so the left leg comes down first and lands in
  * complete while the right leg stays up behind. */
-export function buildButterflyKickSwitch(): THREE.AnimationClip {
+export function buildButterflyKickSwitch(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   butterflySetup(r);
@@ -120,12 +119,12 @@ export function buildButterflyKickSwitch(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   r.at(0.9, { heading: 355, pitch: 5, ...legL(25, 0, 35), ...legR(-25, -25, 40), ...torso(10, 0, 0) });
   r.at(1, { heading: 360, pitch: 0, ...legL(20, 0, 35), ...legR(-25, -20, 45), ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly-kick-switch");
+  return r;
 }
 
 /** Butterfly twist: butterfly takeoff, 360° twist about the body's long axis
  * while horizontal, landing complete on the left (takeoff) foot. */
-export function buildButterflyTwist(): THREE.AnimationClip {
+export function buildButterflyTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   butterflySetup(r);
@@ -174,7 +173,7 @@ export function buildButterflyTwist(): THREE.AnimationClip {
   settle(r, "R", 0.88, 0.94, { heading: 360, pitch: 0, twist: 360 });
   r.at(0.88, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly-twist");
+  return r;
 }
 
 /** Cartwheel entry shared by the cartwheel, one-handed cartwheel and
@@ -191,7 +190,7 @@ function cartwheelEntry(r: Rig) {
 
 /** Left cartwheel, side to side (travels toward +X): left foot, left hand,
  * right hand, right foot, left foot. */
-export function buildCartwheel(): THREE.AnimationClip {
+export function buildCartwheel(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
@@ -212,7 +211,7 @@ export function buildCartwheel(): THREE.AnimationClip {
   r.at(0.93, { roll: -360, ...legL(0, 15), ...legR(0, -15), ...torso(0, 0, 0) });
   r.pin("L", 0.93, 1);
   r.at(1, { roll: -360, ...legL(0, 15), ...legR(0, -15), ...torso(0, 0, 0), ...armsWide, ...head(0, 0, 0) });
-  return r.build("cartwheel");
+  return r;
 }
 
 /** One-Handed Cartwheel: a cartwheel on the hand nearer the floor only (the
@@ -220,7 +219,7 @@ export function buildCartwheel(): THREE.AnimationClip {
  * reaches the floor soon after the handstand, while the left hand still holds
  * the body up, and the right arm reaches forward, out of the cartwheel's
  * plane, so it never touches the floor. */
-export function buildOneHandedCartwheel(): THREE.AnimationClip {
+export function buildOneHandedCartwheel(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   const left = armL(165, 90, 5);
@@ -241,14 +240,14 @@ export function buildOneHandedCartwheel(): THREE.AnimationClip {
   // The left foot comes down in the final stance, so nothing slides once both feet are down.
   r.at(0.9, { roll: -360, ...legL(10, 35, 15), ...legR(10, -30, 15), ...torso(0, 0, 0) });
   r.at(1, { roll: -360, ...legL(10, 35, 15), ...legR(10, -30, 15), ...torso(0, 0, 0), ...armsWide, ...head(0, 0, 0) });
-  return r.build("one-handed-cartwheel");
+  return r;
 }
 
 /** Roundoff: the cartwheel's entry (left foot, left hand, right hand), but
  * the legs meet over the top while the body turns a quarter on the hands,
  * then it pushes off and both feet land together, facing back the way it
  * came (-X, the cartwheel travels to +X). */
-export function buildRoundoff(): THREE.AnimationClip {
+export function buildRoundoff(): Rig {
   const D = 1.7;
   const r = new Rig(D, { hands: true });
   const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
@@ -283,12 +282,12 @@ export function buildRoundoff(): THREE.AnimationClip {
   r.at(0.73, { roll: -357, twist: -90, ...legL(26, 0, 45), ...legR(26, 0, 45), ...torso(5, 0, 0), ...armL(150, 80, 5), ...armR(150, -80, 5) });
   r.at(0.86, { roll: -360, twist: -90, ...legL(32, 0, 55), ...legR(32, 0, 55), ...torso(10, 0, 0), ...armL(120, 70, 10), ...armR(120, -70, 10), ...head(0, 0, 0) });
   r.at(1, { roll: -360, twist: -90, ...legsAbsorb, ...armsDown, ...torso(5, 0, 0) });
-  return r.build("roundoff");
+  return r;
 }
 
 /** Aerial: no-handed left cartwheel. Takeoff from the left foot, right leg
  * kicks over first and lands first (hyper). */
-export function buildAerial(): THREE.AnimationClip {
+export function buildAerial(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
@@ -320,14 +319,14 @@ export function buildAerial(): THREE.AnimationClip {
   r.at(0.96, { roll: -360, ...legL(10, 15, 20), ...legR(10, -15, 20), ...torso(0, 0, 0) });
   r.pin("L", 0.96, 1);
   r.at(1, { roll: -360, ...legL(10, 15, 20), ...legR(10, -15, 20), ...torso(0, 0, 0), ...armsDown, ...head(0, 0, 0) });
-  return r.build("aerial");
+  return r;
 }
 
 /** Aerial twist: the aerial's takeoff and side-to-side rotation with a full
  * left twist about the body's long axis while upside down (an inverted
  * butterfly twist); arms and legs pull in to twist, and the left foot lands
  * first (complete). */
-export function buildAerialTwist(): THREE.AnimationClip {
+export function buildAerialTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
@@ -357,7 +356,7 @@ export function buildAerialTwist(): THREE.AnimationClip {
   settle(r, "R", 0.84, 0.91, { roll: -360, twist: 360 }, 12);
   r.at(0.84, { ...torso(0, 0, 0) });
   r.at(1, { ...torso(0, 0, 0), ...armsDown, ...head(0, 0, 0) });
-  return r.build("aerial-twist");
+  return r;
 }
 
 /** Scoot timing (normalized): the body tips forward from `dive` to `hand`, the
@@ -368,7 +367,7 @@ const SCOOT = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.515 };
  * right foot and swing the right leg around while turning 180° over the hand,
  * then land on the left foot with the right leg behind. Each pin starts when
  * that hand or foot actually reaches the floor, so nothing slides. */
-export function buildScoot(): THREE.AnimationClip {
+export function buildScoot(): Rig {
   const D = 1.6;
   const r = new Rig(D, { hands: true });
   r.start({ ...armsDown, ...legL(10, 10), ...legR(-10, -10) });
@@ -378,7 +377,7 @@ export function buildScoot(): THREE.AnimationClip {
   r.at(0.07, { ...legL(45, 12, 60), ...legR(15, -10, 20) });
   r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
   r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
-  r.at(0.42, { heading: 85, pitch: 70, ...legL(125, 25, 140), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
+  r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
   // Only the body tipping forward moves between DIVE and HAND: the hand comes
   // straight down while the pushing foot is planted, takes the weight, and the
   // same tip then lifts the foot off; the turn speeds up only after that.
@@ -386,13 +385,13 @@ export function buildScoot(): THREE.AnimationClip {
   r.at(SCOOT.dive, { ...still, pitch: 71 });
   r.at(SCOOT.hand, { ...still, pitch: 76 });
   r.pin("handL", SCOOT.push, SCOOT.land);
-  r.at(0.5, { heading: 130, pitch: 76, ...legL(125, 30, 140), ...legR(15, -30, 40, 0, 30), ...torso(55, 0, 15), ...armL(175, 45, 0), ...armR(70, -110, 25), ...head(-30, 20) });
+  r.at(0.5, { heading: 130, pitch: 76, ...legL(130, 36, 142, 0, 15), ...legR(15, -30, 40, 0, 30), ...torso(55, 0, 15), ...armL(175, 45, 0), ...armR(70, -110, 25), ...head(-30, 20) });
   r.at(0.58, { heading: 175, pitch: 50, ...legL(75, 25, 60), ...legR(-30, -35, 10), ...torso(30, 0, 10), ...armL(160, 55, 5), ...armR(85, -90, 20), ...head(-20, 10) });
   r.at(0.64, { heading: 198, pitch: 25, ...legL(45, 15, 35), ...legR(-35, -30, 20), ...torso(15, 0, 0), ...armL(100, 60, 20), ...armR(100, -60, 20), ...head(-15, 0) });
   r.pin("L", SCOOT.land, 1);
   r.at(0.76, { heading: 205, pitch: 20, ...legL(40, 10, 40), ...legR(-30, -20, 30), ...torso(15, 0, 0), ...armsWide });
   r.at(1, { heading: 210, pitch: 0, ...legL(15, 5, 30), ...legR(-25, -10, 45, 0, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
-  return r.build("scoot");
+  return r;
 }
 
 
@@ -403,7 +402,7 @@ const MASTER = { push: 0.375, second: 0.485, land: 0.58 };
  * the left leg swings back, the left hand and then the right hand go down and
  * the body passes more inverted than in the scoot, like a cartwheel, before the
  * left foot lands with the right leg behind. */
-export function buildMasterscoot(): THREE.AnimationClip {
+export function buildMasterscoot(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
@@ -422,7 +421,7 @@ export function buildMasterscoot(): THREE.AnimationClip {
   r.pin("L", MASTER.land, 1);
   r.at(0.76, { heading: 205, pitch: 25, ...legL(40, 10, 40), ...legR(-30, -20, 30), ...torso(15, 0, 0), ...armsWide });
   r.at(1, { heading: 210, pitch: 0, ...legL(15, 5, 30), ...legR(-25, -10, 45, 0, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
-  return r.build("master-swing");
+  return r;
 }
 
 /** Scoot hyper timing (normalized), as in the scoot; the right foot lands again at `land`. */
@@ -431,7 +430,7 @@ const SCOOT_HYPER = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.533 };
 /** Scoot Hyper: the scoot's drop onto the left hand and push off the right
  * foot, but the right leg swings round and lands first (hyper) while the left
  * leg stays tucked up in front. */
-export function buildScootHyper(): THREE.AnimationClip {
+export function buildScootHyper(): Rig {
   const D = 1.6;
   const r = new Rig(D, { hands: true });
   r.start({ ...armsDown, ...legL(10, 10), ...legR(-10, -10) });
@@ -441,7 +440,7 @@ export function buildScootHyper(): THREE.AnimationClip {
   r.at(0.07, { ...legL(45, 12, 60), ...legR(15, -10, 20) });
   r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
   r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
-  r.at(0.42, { heading: 85, pitch: 70, ...legL(125, 25, 140), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
+  r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
   // As in the scoot, only the forward tip moves while the hand comes down and the foot leaves.
   const still = { heading: 88, ...legR(55, -22, 80, 0, 35), ...torso(58, 0, 18), ...armL(175, 42, 0) };
   r.at(SCOOT_HYPER.dive, { ...still, pitch: 71, ...legL(100, 27, 145) });
@@ -456,12 +455,12 @@ export function buildScootHyper(): THREE.AnimationClip {
   r.pin("R", SCOOT_HYPER.land, 1);
   r.at(0.76, { heading: 204, pitch: 15, ...legL(55, 10, 70), ...legR(20, -5, 35), ...torso(12, 0, 0), ...armsWide });
   r.at(1, { heading: 210, pitch: 0, ...legL(55, 10, 90, 0, -30), ...legR(15, -5, 30), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
-  return r.build("scoot-hyper");
+  return r;
 }
 
 /** Butterfly Twist Round: the butterfly twist with a right-leg round kick as
  * the body comes up after the twist, before the left foot lands. */
-export function buildButterflyTwistRound(): THREE.AnimationClip {
+export function buildButterflyTwistRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -477,12 +476,12 @@ export function buildButterflyTwistRound(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-round");
+  return r;
 }
 
 /** Butterfly Twist Hyper: the butterfly twist landing in hyper, on the right
  * foot, with the left leg held up and set down after. */
-export function buildButterflyTwistHyper(): THREE.AnimationClip {
+export function buildButterflyTwistHyper(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   butterflySetup(r);
@@ -497,12 +496,12 @@ export function buildButterflyTwistHyper(): THREE.AnimationClip {
   settle(r, "L", 0.88, 0.94, { heading: 360, pitch: 0, twist: 360 });
   r.at(0.88, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly-twist-hyper");
+  return r;
 }
 
 /** Butterfly Twist Swipe: the butterfly twist round whose kick carries on
  * down into a hyper landing on the kicking (right) foot. */
-export function buildButterflyTwistSwipe(): THREE.AnimationClip {
+export function buildButterflyTwistSwipe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -519,13 +518,13 @@ export function buildButterflyTwistSwipe(): THREE.AnimationClip {
   r.pin("R", 0.85, 1);
   settle(r, "L", 0.91, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-swipe");
+  return r;
 }
 
 /** Butterfly Twist Axe: the butterfly twist with an axe kick before landing:
  * as the body comes up after the twist the right leg rises straight overhead
  * and is brought down to land first, the left set down after. */
-export function buildButterflyTwistAxe(): THREE.AnimationClip {
+export function buildButterflyTwistAxe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -541,17 +540,17 @@ export function buildButterflyTwistAxe(): THREE.AnimationClip {
   r.pin("R", 0.84, 1);
   settle(r, "L", 0.9, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-axe");
+  return r;
 }
 
 /** Double Butterfly Twist: the butterfly twist with a second full twist
  * before the left foot lands. */
-export function buildDoubleButterflyTwist(): THREE.AnimationClip {
+export function buildDoubleButterflyTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
   r.at(0.42, { twist: 0 });
-  r.flight(0.42, 0.84, { travel: [0.4, 0.15], apex: 0.6 });
+  r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 140, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 330, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
   r.at(0.66, { heading: 250, pitch: 85, twist: 520, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -562,13 +561,13 @@ export function buildDoubleButterflyTwist(): THREE.AnimationClip {
   settle(r, "R", 0.91, 0.96, { heading: 360, pitch: 0, twist: 720 });
   r.at(0.91, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("double-butterfly-twist");
+  return r;
 }
 
 /** Butterfly Twist Doubleleg: the butterfly twist finished with a doubleleg:
  * after the twist both legs swing up round together, straight, before both
  * feet land. */
-export function buildButterflyTwistDoubleleg(): THREE.AnimationClip {
+export function buildButterflyTwistDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -584,14 +583,14 @@ export function buildButterflyTwistDoubleleg(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   // Both feet are down: keep their spacing and only soften the knees.
   r.at(1, { heading: 350, pitch: 0, twist: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-doubleleg");
+  return r;
 }
 
 /** Butterfly Kick Scissor: the butterfly kick with a scissor: after its swing
  * up behind, the right (inside kicking) leg comes through straight-ish into a
  * semi-pike under the body and the right hand grabs its shin, then lets go
  * and the right foot lands as in the butterfly kick. */
-export function buildButterflyKickScissor(): THREE.AnimationClip {
+export function buildButterflyKickScissor(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   butterflySetup(r);
@@ -608,14 +607,14 @@ export function buildButterflyKickScissor(): THREE.AnimationClip {
   settle(r, "L", 0.88, 0.94, { heading: 360, pitch: 0 });
   r.at(0.88, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly-kick-scissor");
+  return r;
 }
 
 /** Butterfly Twist Hawkeye: the butterfly twist whose inside (right) leg, as
  * the body comes up after the twist, hooks against the spin: chambered across
  * the front, it sweeps out straight to the right side, heel first; the left
  * foot lands. */
-export function buildButterflyTwistHawkeye(): THREE.AnimationClip {
+export function buildButterflyTwistHawkeye(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -631,17 +630,17 @@ export function buildButterflyTwistHawkeye(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-hawkeye");
+  return r;
 }
 
 /** Double Butterfly Twist Hyper: the double butterfly twist landing in hyper,
  * on the right foot, with the left leg held up and set down after. */
-export function buildDoubleButterflyTwistHyper(): THREE.AnimationClip {
+export function buildDoubleButterflyTwistHyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
   r.at(0.42, { twist: 0 });
-  r.flight(0.42, 0.84, { travel: [0.4, 0.15], apex: 0.6 });
+  r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 140, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 330, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
   r.at(0.66, { heading: 250, pitch: 85, twist: 520, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -652,17 +651,17 @@ export function buildDoubleButterflyTwistHyper(): THREE.AnimationClip {
   settle(r, "L", 0.91, 0.96, { heading: 360, pitch: 0, twist: 720 });
   r.at(0.91, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("double-butterfly-twist-hyper");
+  return r;
 }
 
 /** Triple Butterfly Twist: the butterfly twist with three full twists about
  * the long axis while flat in the air, landing on the left foot (complete). */
-export function buildTripleButterflyTwist(): THREE.AnimationClip {
+export function buildTripleButterflyTwist(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   butterflySetup(r);
   r.at(0.42, { twist: 0 });
-  r.flight(0.42, 0.86, { travel: [0.4, 0.15], apex: 0.62 });
+  r.flight(0.42, 0.86, { travel: [0.4, 0.15] });
   r.at(0.49, { heading: 140, pitch: 85, twist: 150, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.56, { heading: 185, pitch: 85, twist: 360, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
   r.at(0.63, { heading: 225, pitch: 85, twist: 580, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -674,13 +673,13 @@ export function buildTripleButterflyTwist(): THREE.AnimationClip {
   settle(r, "R", 0.92, 0.97, { heading: 360, pitch: 0, twist: 1080 });
   r.at(0.92, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("triple-butterfly-twist");
+  return r;
 }
 
 /** Butterfly Twist Hyperhook: the butterfly twist finished with a hyperhook:
  * as the body comes up after the twist, the left leg chambers out to the side
  * and hooks at the target, and the right foot lands first (hyper). */
-export function buildButterflyTwistHyperhook(): THREE.AnimationClip {
+export function buildButterflyTwistHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -694,16 +693,16 @@ export function buildButterflyTwistHyperhook(): THREE.AnimationClip {
   r.at(0.73, { heading: 265, pitch: 12, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.84, { heading: 335, pitch: 0, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("butterfly-twist-hyperhook");
+  return r;
 }
 
 /** Butterfly Twist Double Round: the butterfly twist with two right-leg round
  * kicks as the body comes up, the leg re-chambering between them, before the
  * left foot lands. */
-export function buildButterflyTwistDoubleRound(): THREE.AnimationClip {
+export function buildButterflyTwistDoubleRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   butterflySetup(r);
@@ -716,23 +715,23 @@ export function buildButterflyTwistDoubleRound(): THREE.AnimationClip {
   r.at(0.67, { heading: 275, pitch: 40, twist: 360, ...legL(30, 15, 20), ...legR(60, -60, 120, 60), ...armL(80, 90, 40), ...armR(80, -60, 60), ...torso(-5, 5, 0), ...head(-10, 0) });
   r.at(0.71, { heading: 300, pitch: 15, ...legL(35, 15, 30), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.75, { heading: 325, pitch: 5, ...legL(35, 15, 30), ...legR(70, -60, 120, 70), ...armL(70, 100, 40), ...armR(70, -50, 60), ...torso(5, 10, 0), ...head(0, 5) });
-  r.at(0.8, { heading: 360, pitch: 0, ...legL(30, 12, 30), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.8, { heading: 360, pitch: 0, ...legL(30, 12, 30), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.85, { heading: 375, pitch: 0, ...legL(25, 8, 25), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.85, 1);
   settle(r, "R", 0.91, 0.96, { heading: 385, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-double-round");
+  return r;
 }
 
 /** Double Butterfly Twist Round: the double butterfly twist with a right-leg
  * round kick as the body comes up after the second twist, before the left
  * foot lands. */
-export function buildDoubleButterflyTwistRound(): THREE.AnimationClip {
+export function buildDoubleButterflyTwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   butterflySetup(r);
   r.at(0.42, { twist: 0 });
-  r.flight(0.42, 0.86, { travel: [0.4, 0.15], apex: 0.6 });
+  r.flight(0.42, 0.86, { travel: [0.4, 0.15] });
   r.at(0.49, { heading: 140, pitch: 85, twist: 150, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.56, { heading: 185, pitch: 85, twist: 360, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
   r.at(0.63, { heading: 225, pitch: 85, twist: 570, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -744,13 +743,13 @@ export function buildDoubleButterflyTwistRound(): THREE.AnimationClip {
   r.pin("L", 0.86, 1);
   settle(r, "R", 0.91, 0.96, { heading: 360, pitch: 0, twist: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("double-butterfly-twist-round");
+  return r;
 }
 
 /** Butterfly Twist Shuriken: the butterfly twist with an outside crescent
  * (shuriken) as the body comes up: the straight left leg sweeps across from
  * the right and comes down to land first (complete), the right set down after. */
-export function buildButterflyTwistShuriken(): THREE.AnimationClip {
+export function buildButterflyTwistShuriken(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   butterflySetup(r);
@@ -769,13 +768,13 @@ export function buildButterflyTwistShuriken(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("butterfly-twist-shuriken");
+  return r;
 }
 
 /** Double Aerial Twist: the aerial twist with a second twist about the long
  * axis while upside down, arms and legs pulled in, landing complete on the
  * left foot. */
-export function buildDoubleAerialTwist(): THREE.AnimationClip {
+export function buildDoubleAerialTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
@@ -796,13 +795,13 @@ export function buildDoubleAerialTwist(): THREE.AnimationClip {
   settle(r, "R", 0.85, 0.92, { roll: -360, twist: 720 }, 12);
   r.at(0.85, { ...torso(0, 0, 0) });
   r.at(1, { ...torso(0, 0, 0), ...armsDown, ...head(0, 0, 0) });
-  return r.build("double-aerial-twist");
+  return r;
 }
 
 /** Triple Aerial Twist: the aerial twist with two more twists about the long
  * axis while upside down, arms and legs pulled in tight, landing complete on
  * the left foot. */
-export function buildTripleAerialTwist(): THREE.AnimationClip {
+export function buildTripleAerialTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
@@ -824,5 +823,5 @@ export function buildTripleAerialTwist(): THREE.AnimationClip {
   settle(r, "R", 0.86, 0.93, { roll: -360, twist: 1080 }, 12);
   r.at(0.86, { ...torso(0, 0, 0) });
   r.at(1, { ...torso(0, 0, 0), ...armsDown, ...head(0, 0, 0) });
-  return r.build("triple-aerial-twist");
+  return r;
 }

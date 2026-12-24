@@ -1,4 +1,5 @@
 import type { CameraMode } from "../scene/Cameras";
+import type { FigureId } from "../lib/figure";
 import type { Spin } from "../lib/handedness";
 
 export type AppStateShape = {
@@ -13,6 +14,10 @@ export type AppStateShape = {
   showAnnotations: boolean;
   /** which way the shown tricker spins */
   spin: Spin;
+  /** the figure shown, or on its way; null is the plain one that stands in without a model */
+  figure: FigureId | null;
+  /** failed: the figure last asked for could not be fetched, so the previous one stayed */
+  figureStatus: "shown" | "loading" | "failed";
 };
 
 type Listener<K extends keyof AppStateShape> = (

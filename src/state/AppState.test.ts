@@ -11,7 +11,9 @@ const initial: AppStateShape = {
   showAxis: true,
   showCom: true,
   showAnnotations: true,
-  spin: "left" as const,
+  spin: "left",
+        figure: "man",
+        figureStatus: "shown" as const,
 };
 
 describe("AppState", () => {
