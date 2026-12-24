@@ -1,9 +1,10 @@
 import type { AppState } from "../state/AppState";
-import { TRICKS, type TrickCategory, type TrickMeta } from "../tricks/catalog";
+import { TRICKS, type TrickMeta } from "../tricks/catalog";
 import { MAX_DIFFICULTY, MAX_RARITY, ratingOf } from "../tricks/ratings";
-import { CATEGORY_LABEL } from "../lib/labels";
 import { matchesQuery, normalizeSearch } from "../lib/search";
 import { escapeHtml, phraseHtml } from "../lib/phrases";
+import { listTricks } from "../lib/trickList";
+import { TrickListControls } from "./TrickListControls";
 
 export class TrickPicker {
   constructor(host: HTMLElement, state: AppState) {
@@ -18,6 +19,8 @@ export class TrickPicker {
     host.appendChild(heading);
     host.appendChild(search);
 
+    const controls = new TrickListControls(host, () => update());
+
     const legend = el(
       "p",
       `難易度は${MAX_DIFFICULTY}段階、レア度は${MAX_RARITY}段階の目安です。★が多いほど珍しい技です。`,
@@ -25,65 +28,58 @@ export class TrickPicker {
     legend.className = "legend";
     host.appendChild(legend);
 
-    const empty = el("p", "該当する技がありません。別の言葉で探すか、検索欄を空にしてください。");
+    const empty = el("p", "該当する技がありません。別の言葉で探すか、絞り込みの条件を減らしてください。");
     empty.className = "empty";
     empty.setAttribute("role", "status");
     empty.hidden = true;
     host.appendChild(empty);
 
-    const groups: Record<TrickCategory, HTMLDivElement> = {
-      kick: el("div", ""),
-      flip: el("div", ""),
-      twist: el("div", ""),
-      transition: el("div", ""),
-    } as Record<TrickCategory, HTMLDivElement>;
-    const buttons: HTMLButtonElement[] = [];
+    const list = el("div", "");
+    host.appendChild(list);
 
-    for (const cat of Object.keys(groups) as TrickCategory[]) {
-      const wrap = groups[cat];
-      wrap.className = "group";
-      wrap.appendChild(el("h3", CATEGORY_LABEL[cat]));
-      host.appendChild(wrap);
-    }
-
+    const buttons = new Map<string, HTMLButtonElement>();
     for (const t of TRICKS) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "trick-btn";
       btn.dataset.id = t.id;
-      btn.dataset.search = normalizeSearch(`${t.nameJp} ${t.nameEn} ${t.id}`);
       btn.innerHTML = `<div class="jp">${phraseHtml(t.nameJp)}</div><div class="en">${escapeHtml(t.nameEn)}</div>`;
       btn.appendChild(ratings(t.id));
       btn.addEventListener("click", () => state.set("trickId", t.id));
-      groups[t.category].appendChild(btn);
-      buttons.push(btn);
+      buttons.set(t.id, btn);
     }
+    const haystack = new Map(TRICKS.map((t) => [t.id, normalizeSearch(`${t.nameJp} ${t.nameEn} ${t.id}`)]));
+
+    const update = () => {
+      const groups = listTricks(controls.sort, controls.filter, (t) =>
+        matchesQuery(haystack.get(t.id)!, search.value),
+      );
+      list.replaceChildren(
+        ...groups.map(({ heading, tricks }) => {
+          const wrap = el("div", "");
+          wrap.className = "group";
+          wrap.append(el("h3", heading), ...tricks.map((t) => buttons.get(t.id)!));
+          return wrap;
+        }),
+      );
+      const listed = groups.reduce((n, g) => n + g.tricks.length, 0);
+      controls.setCount(listed, TRICKS.length);
+      empty.hidden = listed > 0;
+    };
+    update();
+    search.addEventListener("input", update);
 
     state.subscribe(
       "trickId",
       (id) => {
-        for (const b of buttons) {
-          const active = b.dataset.id === id;
+        for (const [trick, b] of buttons) {
+          const active = trick === id;
           b.classList.toggle("active", active);
           b.setAttribute("aria-pressed", String(active));
         }
       },
       true,
     );
-
-    search.addEventListener("input", () => {
-      let visible = 0;
-      for (const b of buttons) {
-        const match = matchesQuery(b.dataset.search ?? "", search.value);
-        b.hidden = !match;
-        if (match) visible++;
-      }
-      // Hide category headings whose tricks are all filtered out.
-      for (const wrap of Object.values(groups)) {
-        wrap.hidden = !wrap.querySelector(".trick-btn:not([hidden])");
-      }
-      empty.hidden = visible > 0;
-    });
   }
 }
 

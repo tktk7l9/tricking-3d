@@ -125,6 +125,50 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   margin-bottom: 12px;
   font-size: 13px;
 }
+/* Order and conditions of the list. The conditions stay folded until asked for. */
+.sidebar .list-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sidebar .list-bar select { flex: 1; min-width: 0; }
+.sidebar .list-bar .hud-btn { padding: 6px 8px; white-space: nowrap; }
+.sidebar select {
+  background: var(--bg-3);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 4px;
+  font-size: 12px;
+}
+.sidebar .list-filter {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px;
+  background: var(--bg-3);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.sidebar .list-filter select { background: var(--bg-2); min-width: 52px; }
+.sidebar .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sidebar .range { display: flex; align-items: center; gap: 6px; }
+.sidebar .list-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.link-btn {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .sidebar .group { margin-bottom: 16px; }
 .sidebar .empty {
   font-size: 13px;
@@ -420,6 +464,13 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   #hud-figure .choices { flex-direction: column; align-items: flex-end; gap: 4px; }
 }
 
+/* The narrow sidebar: the longest order still fits next to the button. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .sidebar .list-bar { gap: 4px; }
+  .sidebar .list-bar select { padding-inline: 1px; }
+  .sidebar .list-bar .hud-btn { padding-inline: 5px; }
+}
+
 /* Boot failure screen */
 .boot-error {
   max-width: 520px;
@@ -445,7 +496,7 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
 
 /* Touch devices: comfortable targets (SHIG 78). */
 @media (pointer: coarse) {
-  .hud-btn, .tl-button, .tl-speed, .trick-btn, .info-panel .kp, .panel-tab { min-height: 40px; }
+  .hud-btn, .tl-button, .tl-speed, .trick-btn, .info-panel .kp, .panel-tab, .sidebar select, .link-btn { min-height: 40px; }
   .tl-button { min-width: 44px; }
   /* The native range track is ~16px tall; give the scrubber a finger-sized hit area. */
   .tl-scrubber input[type=range] { height: 40px; margin: 0; }
