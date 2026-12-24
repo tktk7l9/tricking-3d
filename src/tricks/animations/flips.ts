@@ -1,17 +1,7 @@
 import { Rig } from "../rig";
-import { armL, armR, armsBack, armsDown, armsTight, armsUp, armsWide, head, legL, legR, legsAbsorb, legsTuck, settle, stepDownBehind, torso } from "./poses";
-import { cheatStep } from "./kicks";
-
-/* Backward / forward flips authored on the semantic rig (left-twisting tricker). */
-
-/** One-foot (swing) entry stance shared by the gainers and corks: standing on
- * the left foot, flat, with the right foot just off the floor behind, ready to
- * swing through. */
-function swingStance(r: Rig) {
-  r.start({ ...armsDown, ...legL(20, 5, 0, 0, 20), ...legR(-15, -5, 35, 0, -20), ...torso(8, 0, 0) });
-  // The swing leg's knee folds as it passes under the body, so the foot clears the floor.
-  r.at(0.1, { ...legR(5, -5, 80, 0, -40) });
-}
+import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, legsAbsorb, legsTuck, settle, stepDownBehind, torso } from "./poses";
+import { divePunch, gainerStep, jStep, loserStep, punch, standingLoad, takStep, websterStep, wrapStep } from "./runups";
+import { roundoffPunch } from "./wheels";
 
 /** Back flip with a split kick at the peak: the right leg leads over the top and lands first. */
 function flashFlight(r: Rig, u0: number, u1: number) {
@@ -58,11 +48,6 @@ function flashFlight(r: Rig, u0: number, u1: number) {
   r.at(1, { pitch: -360, ...legsAbsorb, ...armsDown, ...torso(5, 0, 0) });
 }
 
-/** Two-footed squat with the feet flat under the hips (hip bend half the knee
- * bend, ankles flexed as far as the shins lean), so both feet stay put. */
-const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
-/** Both feet pushing off, toes pointed. */
-const pushOff = { ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35) };
 /** Two-footed landing stance; the knees soften without moving the feet. */
 const landStance = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
 
@@ -70,10 +55,7 @@ const landStance = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
 export function buildFlashKick(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -10, ...legL(0, 5, 5, 0, 35), ...legR(0, -5, 5, 0, 35), ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32, 10);
   r.flight(0.32, 0.8, { travel: [0, -0.2] });
   flashFlight(r, 0.32, 0.8);
   return r;
@@ -84,17 +66,7 @@ export function buildFlashKick(): Rig {
 export function buildGainerFlash(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, {
-    pitch: -20,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(100, -5, 5),
-    ...armsUp,
-    ...torso(-15, 0, 0),
-    ...head(-30, 0),
-  });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.5] });
   flashFlight(r, 0.36, 0.8);
   return r;
@@ -105,17 +77,7 @@ export function buildGainerFlash(): Rig {
 export function buildGainerSwitch(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, {
-    pitch: -20,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(100, -5, 5),
-    ...armsUp,
-    ...torso(-15, 0, 0),
-    ...head(-30, 0),
-  });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.5] });
   r.at(0.48, {
     pitch: -120,
@@ -173,30 +135,7 @@ export function buildGainerSwitch(): Rig {
 export function buildLoser(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(5, 8), ...legR(-5, -8), ...torso(5, 0, 0) });
-  // Step back: the right foot lifts straight up, moves back in the air and is
-  // set down behind; both feet hold while the weight moves back onto it.
-  r.pin("L", 0, 0.18);
-  r.at(0.04, { ...legL(5, 8), ...legR(15, -8, 40, 0, -25) });
-  r.at(0.12, { ...legR(-20, -8, 30, 0, -10) });
-  r.at(0.18, { ...legL(10, 8, 15), ...legR(-25, -8, 15), ...armsBack, ...torso(10, 0, 0), ...head(5, 0) });
-  r.pin("R", 0.18, 0.34);
-  r.at(0.21, { ...legL(10, 8, 15), ...legR(-25, -8, 15) });
-  // Weight sinks onto the back (right) foot; at takeoff that foot is ahead of
-  // the hips so the push drives the body backward, chest kept up. The left
-  // foot lifts straight up and its knee stays folded as the leg swings back.
-  r.at(0.24, { ...legL(30, 8, 60, 0, -30) });
-  r.at(0.26, { pitch: 0, ...legL(25, 8, 75, 0, -40), ...legR(10, -8, 45), ...armsBack, ...torso(10, 0, 0) });
-  r.at(0.3, { ...legL(-10, 5, 80) });
-  r.at(0.34, {
-    pitch: 10,
-    ...legL(-55, 5, 20),
-    ...legR(20, -5, 5, 0, 35),
-    ...armL(120, 30, 10),
-    ...armR(120, -30, 10),
-    ...torso(5, 0, 0),
-    ...head(0, 0),
-  });
+  loserStep(r, 0.34);
   r.flight(0.34, 0.8, { travel: [0, -0.6] });
   // Swing leg still split behind: with the body pitched forward it now points
   // up, leading the flip over the top.
@@ -239,38 +178,10 @@ export function buildLoser(): Rig {
   return r;
 }
 
-/** The corkscrew takeoff: wind to the right, then push off the left foot with
- * the right leg swinging up. */
-function corkTakeoff(r: Rig) {
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, {
-    heading: 15,
-    twist: 0,
-    ...legL(25, 5, 35),
-    ...legR(45, -5, 50),
-    ...armL(45, 10, 20),
-    ...armR(50, -150, 20),
-    ...torso(10, 0, -25),
-    ...head(0, -10),
-  });
-  // The roll starts only once the feet have left the floor.
-  r.at(0.36, { roll: 0,
-    heading: 45,
-    pitch: -20,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(100, -10, 5),
-    ...armL(160, 80, 10),
-    ...armR(140, -40, 15),
-    ...torso(-10, 0, 25),
-    ...head(-25, 30),
-  });
-}
-
 /** Corkscrew entry shared by the Corkscrew Swipe / Corkscrew Hyper: the takeoff,
  * then the first 210° of the backflip with the left twist (flight 0.36 → 0.82). */
 function corkEntry(r: Rig) {
-  corkTakeoff(r);
+  jStep(r, 0.36, 28);
   r.flight(0.36, 0.82, { travel: [0.3, 0.5] });
   r.at(0.46, {
     heading: 60,
@@ -417,18 +328,7 @@ export function buildCorkscrewHyper(): Rig {
 export function buildArabian(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, {
-    pitch: -15,
-    twist: 0,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(0, -5, 5, 0, 35),
-    ...armsUp,
-    ...torso(-10, 0, 0),
-    ...head(-25, 0),
-  });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   // The half twist starts straight away while the body leans back, arms in.
   r.at(0.42, {
@@ -487,17 +387,7 @@ export function buildArabian(): Rig {
 export function buildXOut(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, {
-    pitch: -15,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(0, -5, 5, 0, 35),
-    ...armsUp,
-    ...torso(-10, 0, 0),
-    ...head(-25, 0),
-  });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.35] });
   r.at(0.42, {
     pitch: -85,
@@ -532,18 +422,7 @@ export function buildXOut(): Rig {
 export function buildGainerArabian(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, {
-    pitch: -20,
-    twist: 0,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(100, -5, 5),
-    ...armsUp,
-    ...torso(-15, 0, 0),
-    ...head(-30, 0),
-  });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.45] });
   r.at(0.45, {
     pitch: -80,
@@ -600,25 +479,7 @@ export function buildGainerArabian(): Rig {
 export function buildFrontHalf(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.3);
-  r.at(0.16, {
-    ...legL(45, 8, 70),
-    ...legR(45, -8, 70),
-    ...armL(60, 20, 20),
-    ...armR(60, -20, 20),
-    ...torso(20, 0, 0),
-    ...head(5, 0),
-  });
-  r.at(0.3, {
-    pitch: 15,
-    twist: 0,
-    ...legL(0, 5, 5, 0, 35),
-    ...legR(0, -5, 5, 0, 35),
-    ...armsUp,
-    ...torso(15, 0, 0),
-    ...head(20, 0),
-  });
+  punch(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.6] });
   r.at(0.42, {
     pitch: 120,
@@ -666,10 +527,7 @@ export function buildFrontHalf(): Rig {
 export function buildBackPike(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, ...legL(0, 5, 5, 0, 35), ...legR(0, -5, 5, 0, 35), ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.35] });
   r.at(0.42, { pitch: -95, ...legL(60, 4, 5), ...legR(60, -4, 5), ...armL(110, 20, 10), ...armR(110, -20, 10), ...torso(10, 0, 0), ...head(-20, 0) });
   // The pike: knees straight, legs folded to the chest, hands reaching for the shins.
@@ -687,10 +545,7 @@ export function buildBackPike(): Rig {
 export function buildFrontXOut(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.3);
-  r.at(0.16, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armL(60, 20, 20), ...armR(60, -20, 20), ...torso(20, 0, 0), ...head(5, 0) });
-  r.at(0.3, { pitch: 15, ...legL(0, 5, 5, 0, 35), ...legR(0, -5, 5, 0, 35), ...armsUp, ...torso(15, 0, 0), ...head(20, 0) });
+  punch(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.6] });
   r.at(0.42, { pitch: 110, ...legL(70, 5, 60), ...legR(70, -5, 60), ...armsTight, ...torso(35, 0, 0), ...head(35, 0) });
   // The split kick: right leg forward to the chest, left leg back, both straight.
@@ -709,19 +564,7 @@ export function buildFrontXOut(): Rig {
 export function buildWebsterHalf(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legR(0, -5), ...legL(-15, 5, 50, 0, 10), ...torso(10, 0, 0) });
-  r.pin("R", 0, 0.3);
-  r.at(0.18, { ...legR(35, -5, 60), ...legL(-20, 5, 60, 0, 20), ...armsBack, ...torso(15, 0, 0), ...head(8, 0) });
-  r.at(0.3, {
-    pitch: 25,
-    twist: 0,
-    ...legR(0, -5, 5, 0, 35),
-    ...legL(-60, 5, 20),
-    ...armL(110, 20, 10),
-    ...armR(110, -20, 10),
-    ...torso(25, 0, 0),
-    ...head(30, 0),
-  });
+  websterStep(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.8] });
   // The swing leg is carried over the top by the flip and folds into the tuck.
   r.at(0.38, { pitch: 85, ...legL(-45, 5, 30), ...legR(45, -5, 60), ...armsTight, ...torso(35, 0, 0), ...head(35, 0) });
@@ -734,16 +577,12 @@ export function buildWebsterHalf(): Rig {
   return r;
 }
 
-
 /** Back tuck: two-footed takeoff, the knees pulled to the chest over the top,
  * opened out to land on both feet. */
 export function buildBackFlip(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -95, ...legL(60, 5, 70), ...legR(60, -5, 70), ...armL(110, 30, 30), ...armR(110, -30, 30), ...torso(10, 0, 0), ...head(-25, 0) });
   r.at(0.55, { pitch: -190, ...legsTuck, ...armsTight, ...torso(40, 0, 0), ...head(35, 0) });
@@ -760,10 +599,7 @@ export function buildBackFlip(): Rig {
 export function buildFull(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.55, { pitch: -200, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -779,10 +615,7 @@ export function buildFull(): Rig {
 export function buildGainer(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.6] });
   r.at(0.46, { pitch: -110, ...legL(70, 5, 90), ...legR(100, -5, 100), ...armsTight, ...torso(20, 0, 0), ...head(10, 0) });
   r.at(0.56, { pitch: -200, ...legsTuck, ...armsTight, ...torso(40, 0, 0), ...head(35, 0) });
@@ -812,10 +645,7 @@ export function buildCorkscrew(): Rig {
 export function buildFrontFlip(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.31);
-  r.at(0.16, { ...squat, ...armL(60, 20, 20), ...armR(60, -20, 20), ...torso(20, 0, 0), ...head(5, 0) });
-  r.at(0.31, { pitch: 15, ...pushOff, ...armsUp, ...torso(15, 0, 0), ...head(20, 0) });
+  punch(r, 0.31);
   r.flight(0.31, 0.8, { travel: [0, 0.6] });
   r.at(0.42, { pitch: 110, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(40, 0, 0), ...head(35, 0) });
   r.at(0.5, { pitch: 180, ...legsTuck, ...armsTight, ...torso(45, 0, 0), ...head(40, 0) });
@@ -832,11 +662,7 @@ export function buildFrontFlip(): Rig {
 export function buildWebster(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  // Standing on the right foot with the left foot just off the floor behind.
-  r.start({ ...armsDown, ...legR(0, -5), ...legL(-15, 5, 50, 0, 10), ...torso(10, 0, 0) });
-  r.pin("R", 0, 0.3);
-  r.at(0.18, { ...legR(35, -5, 60), ...legL(-20, 5, 60, 0, 20), ...armsBack, ...torso(15, 0, 0), ...head(8, 0) });
-  r.at(0.3, { pitch: 25, ...legR(0, -5, 5, 0, 35), ...legL(-60, 5, 20), ...armL(110, 20, 10), ...armR(110, -20, 10), ...torso(25, 0, 0), ...head(30, 0) });
+  websterStep(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.8] });
   r.at(0.38, { pitch: 85, ...legL(-45, 5, 30), ...legR(45, -5, 60), ...armsTight, ...torso(35, 0, 0), ...head(35, 0) });
   r.at(0.46, { pitch: 150, ...legL(70, 5, 100), ...legR(100, -5, 120), ...armsTight, ...torso(45, 0, 0), ...head(40, 0) });
@@ -853,24 +679,7 @@ export function buildWebster(): Rig {
 export function buildJanitor(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  // Both feet push off and land together, so the legs move as a mirrored
-  // pair with their planes kept parallel (az 0) and the heading held while
-  // both feet are down; otherwise one foot would slide against the other.
-  r.start({ ...armsDown, ...legL(0, 0), ...legR(0, 0) });
-  r.pin("L", 0, 0.3);
-  r.at(0.16, { heading: 0, pitch: 25, ...legL(65, 0, 60, 0, -8), ...legR(65, 0, 60, 0, -8), ...armsBack, ...torso(20, 0, -10), ...head(-5, 0) });
-  // The chest is already down when the feet leave, and stays down until they
-  // are back: the hips fold to reach the floor, the trunk only spins flat.
-  r.at(0.3, {
-    heading: 8,
-    pitch: 92,
-    ...legL(90, 0, 5, 0, 35),
-    ...legR(90, 0, 5, 0, 35),
-    ...armL(100, 40, 10),
-    ...armR(80, -20, 20),
-    ...torso(5, 0, 15),
-    ...head(-25, 15),
-  });
+  divePunch(r, 0.3);
   r.flight(0.3, 0.72, { travel: [0.1, 0.6] });
   r.at(0.41, { heading: 50, pitch: 88, ...legL(-18, 30, 8), ...legR(-18, -30, 8), ...armsWide, ...torso(-10, 0, 0), ...head(-35, 20) });
   r.at(0.55, { heading: 118, pitch: 88, ...legL(-15, 25, 8), ...legR(-15, -25, 8), ...armsWide, ...torso(-10, 0, 0), ...head(-35, 10) });
@@ -883,7 +692,7 @@ export function buildJanitor(): Rig {
 }
 
 /** Off-axis full twist (backflip + 360° left twist) from one foot, used by the
- * wrap full and the tak full. `setup` keys everything up to takeoff at `uOff`. */
+ * wrap full and the tak full once their run-up has thrown the body off at `uOff`. */
 function offAxisFull(r: Rig, uOff: number, uLand: number, headingAtTakeoff: number) {
   const mid = (k: number) => uOff + (uLand - uOff) * k;
   r.flight(uOff, uLand, { travel: [0.2, 0] });
@@ -935,70 +744,21 @@ function offAxisFull(r: Rig, uOff: number, uLand: number, headingAtTakeoff: numb
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
 }
 
-/** Wrap full: from a hyper landing on the right foot, the left leg wraps behind
- * the base leg, then a one-foot full twist, landing complete on the left foot. */
+/** Wrap full: the left leg wraps behind the right one, which pushes off into a
+ * one-foot full twist, landing complete on the left foot. */
 export function buildWrapFull(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, 0.38);
-  r.at(0.18, {
-    heading: 30,
-    ...legL(-10, -35, 60, 0, -60),
-    ...legR(30, -5, 45),
-    ...armL(50, 20, 20),
-    ...armR(50, -160, 20),
-    ...torso(15, 0, -20),
-    ...head(5, -10),
-  });
-  r.at(0.3, {
-    heading: 80,
-    ...legL(-20, -20, 55, 0, -60),
-    ...legR(35, 0, 50),
-    ...armL(120, 60, 15),
-    ...armR(100, -120, 20),
-    ...torso(5, 0, 10),
-    ...head(0, 20),
-  });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.38, { twist: 0, roll: 0,
-    heading: 120,
-    pitch: -20,
-    ...legL(10, 10, 70, 0, -50),
-    ...legR(0, 0, 5, 0, 35),
-    ...armsUp,
-    ...torso(-10, 0, 20),
-    ...head(-20, 30),
-  });
+  wrapStep(r, 0.38);
   offAxisFull(r, 0.38, 0.82, 120);
   return r;
 }
 
-/** Tak full: cheat setup (as for a tornado) into a wrap-style full twist. */
+/** Tak full: the cheat step (as for a tornado) into a wrap-style full twist. */
 export function buildTakFull(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  cheatStep(r, 0.4);
-  r.at(0.28, {
-    pitch: 0,
-    heading: 165,
-    ...legR(35, 0, 55),
-    ...legL(45, 10, 85, 0, -40),
-    ...armL(55, 110, 30),
-    ...armR(50, -40, 30),
-    ...torso(18, 0, 25),
-    ...head(5, 50),
-  });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.4, { twist: 0, roll: 0,
-    heading: 210,
-    pitch: -20,
-    ...legL(60, 30, 40),
-    ...legR(0, 0, 5, 0, 35),
-    ...armsUp,
-    ...torso(-10, 0, 30),
-    ...head(-20, 40),
-  });
+  takStep(r, 0.4);
   offAxisFull(r, 0.4, 0.82, 210);
   return r;
 }
@@ -1007,10 +767,7 @@ export function buildTakFull(): Rig {
 export function buildFrontPike(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.31);
-  r.at(0.16, { ...squat, ...armL(60, 20, 20), ...armR(60, -20, 20), ...torso(20, 0, 0), ...head(5, 0) });
-  r.at(0.31, { pitch: 15, ...pushOff, ...armsUp, ...torso(15, 0, 0), ...head(20, 0) });
+  punch(r, 0.31);
   r.flight(0.31, 0.8, { travel: [0, 0.6] });
   r.at(0.42, { pitch: 110, ...legL(80, 4, 10), ...legR(80, -4, 10), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(35, 0, 0), ...head(30, 0) });
   // The pike: knees straight, legs folded to the chest, hands reaching for the shins.
@@ -1027,11 +784,7 @@ export function buildFrontPike(): Rig {
 export function buildWebsterXOut(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  // Standing on the right foot with the left foot just off the floor behind.
-  r.start({ ...armsDown, ...legR(0, -5), ...legL(-15, 5, 50, 0, 10), ...torso(10, 0, 0) });
-  r.pin("R", 0, 0.3);
-  r.at(0.18, { ...legR(35, -5, 60), ...legL(-20, 5, 60, 0, 20), ...armsBack, ...torso(15, 0, 0), ...head(8, 0) });
-  r.at(0.3, { pitch: 25, ...legR(0, -5, 5, 0, 35), ...legL(-60, 5, 20), ...armL(110, 20, 10), ...armR(110, -20, 10), ...torso(25, 0, 0), ...head(30, 0) });
+  websterStep(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.8] });
   r.at(0.38, { pitch: 85, ...legL(-45, 5, 30), ...legR(45, -5, 60), ...armsTight, ...torso(35, 0, 0), ...head(35, 0) });
   // The x-out: right leg forward to the chest, left leg back, both straight.
@@ -1048,10 +801,7 @@ export function buildWebsterXOut(): Rig {
 export function buildGainerXOut(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.6] });
   r.at(0.45, { pitch: -100, ...legL(30, 5, 45), ...legR(95, -5, 10), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-10, 0, 0), ...head(-35, 0) });
   // The x-out: right leg up toward the chest, left leg back, both straight.
@@ -1084,10 +834,7 @@ export function buildCorkscrewRound(): Rig {
 export function buildFrontAxe(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.31);
-  r.at(0.16, { ...squat, ...armL(60, 20, 20), ...armR(60, -20, 20), ...torso(20, 0, 0), ...head(5, 0) });
-  r.at(0.31, { pitch: 15, ...pushOff, ...armsUp, ...torso(15, 0, 0), ...head(20, 0) });
+  punch(r, 0.31);
   r.flight(0.31, 0.8, { travel: [0, 0.6] });
   r.at(0.42, { pitch: 110, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(40, 0, 0), ...head(35, 0) });
   r.at(0.5, { pitch: 180, ...legsTuck, ...armsTight, ...torso(45, 0, 0), ...head(40, 0) });
@@ -1106,10 +853,7 @@ export function buildFrontAxe(): Rig {
 export function buildFullRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.55, { pitch: -200, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1128,12 +872,7 @@ export function buildFullRound(): Rig {
 export function buildWrapFullRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, 0.38);
-  r.at(0.18, { heading: 30, ...legL(-10, -35, 60, 0, -60), ...legR(30, -5, 45), ...armL(50, 20, 20), ...armR(50, -160, 20), ...torso(15, 0, -20), ...head(5, -10) });
-  r.at(0.3, { heading: 80, ...legL(-20, -20, 55, 0, -60), ...legR(35, 0, 50), ...armL(120, 60, 15), ...armR(100, -120, 20), ...torso(5, 0, 10), ...head(0, 20) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.38, { twist: 0, roll: 0, heading: 120, pitch: -20, ...legL(10, 10, 70, 0, -50), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 20), ...head(-20, 30) });
+  wrapStep(r, 0.38);
   r.flight(0.38, 0.84, { travel: [0.2, 0] });
   r.at(0.48, { heading: 140, pitch: -110, twist: 90, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 160, pitch: -215, twist: 220, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...head(-20, 30) });
@@ -1153,11 +892,7 @@ export function buildWrapFullRound(): Rig {
 export function buildJanitorTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  // As in the janitor, both feet push off and land together with the legs parallel.
-  r.start({ ...armsDown, ...legL(0, 0), ...legR(0, 0) });
-  r.pin("L", 0, 0.3);
-  r.at(0.16, { heading: 0, pitch: 25, ...legL(65, 0, 60, 0, -8), ...legR(65, 0, 60, 0, -8), ...armsBack, ...torso(20, 0, -10), ...head(-5, 0) });
-  r.at(0.3, { heading: 8, pitch: 90, twist: 0, ...legL(88, 0, 5, 0, 35), ...legR(88, 0, 5, 0, 35), ...armL(100, 40, 10), ...armR(80, -20, 20), ...torso(5, 0, 15), ...head(-25, 15) });
+  divePunch(r, 0.3);
   r.flight(0.3, 0.76, { travel: [0.1, 0.6] });
   r.at(0.4, { heading: 50, pitch: 85, twist: 20, ...legL(-12, 5, 5), ...legR(-12, -5, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-25, 20) });
   r.at(0.5, { heading: 100, pitch: 85, twist: 140, ...legL(-10, 5, 5), ...legR(-10, -5, 5), ...armsTight, ...head(-20, 20) });
@@ -1175,10 +910,7 @@ export function buildJanitorTwist(): Rig {
 export function buildFullHyper(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.55, { pitch: -200, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1195,10 +927,7 @@ export function buildFullHyper(): Rig {
 export function buildArabianXOut(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   // The half twist starts straight away while the body leans back, arms in.
   r.at(0.42, { pitch: -75, twist: 100, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
@@ -1219,11 +948,7 @@ export function buildArabianXOut(): Rig {
 export function buildWebsterAxe(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  // Standing on the right foot with the left foot just off the floor behind.
-  r.start({ ...armsDown, ...legR(0, -5), ...legL(-15, 5, 50, 0, 10), ...torso(10, 0, 0) });
-  r.pin("R", 0, 0.3);
-  r.at(0.18, { ...legR(35, -5, 60), ...legL(-20, 5, 60, 0, 20), ...armsBack, ...torso(15, 0, 0), ...head(8, 0) });
-  r.at(0.3, { pitch: 25, ...legR(0, -5, 5, 0, 35), ...legL(-60, 5, 20), ...armL(110, 20, 10), ...armR(110, -20, 10), ...torso(25, 0, 0), ...head(30, 0) });
+  websterStep(r, 0.3);
   r.flight(0.3, 0.8, { travel: [0, 0.8] });
   r.at(0.38, { pitch: 85, ...legL(-45, 5, 30), ...legR(45, -5, 60), ...armsTight, ...torso(35, 0, 0), ...head(35, 0) });
   r.at(0.46, { pitch: 150, ...legL(70, 5, 100), ...legR(100, -5, 120), ...armsTight, ...torso(45, 0, 0), ...head(40, 0) });
@@ -1243,10 +968,7 @@ export function buildWebsterAxe(): Rig {
 export function buildTakFullRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  cheatStep(r, 0.4);
-  r.at(0.28, { pitch: 0, heading: 165, ...legR(35, 0, 55), ...legL(45, 10, 85, 0, -40), ...armL(55, 110, 30), ...armR(50, -40, 30), ...torso(18, 0, 25), ...head(5, 50) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.4, { twist: 0, roll: 0, heading: 210, pitch: -20, ...legL(60, 30, 40), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 30), ...head(-20, 40) });
+  takStep(r, 0.4);
   r.flight(0.4, 0.86, { travel: [0.2, 0] });
   r.at(0.5, { heading: 230, pitch: -110, twist: 90, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.6, { heading: 250, pitch: -215, twist: 220, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...head(-20, 30) });
@@ -1265,10 +987,7 @@ export function buildTakFullRound(): Rig {
 export function buildArabianHalf(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   r.at(0.42, { pitch: -75, twist: 100, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   r.at(0.52, { pitch: -150, twist: 180, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(30, 0, 0), ...head(25, 0) });
@@ -1286,10 +1005,7 @@ export function buildArabianHalf(): Rig {
 export function buildXOutFull(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.32);
   r.flight(0.32, 0.82, { travel: [0, -0.4] });
   r.at(0.41, { pitch: -85, twist: 0, ...legL(35, 5, 50), ...legR(55, -5, 50), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-10, 0, 0), ...head(-35, 0) });
   // The split: right leg up toward the chest, left leg back, both straight.
@@ -1309,10 +1025,7 @@ export function buildXOutFull(): Rig {
 export function buildFullSwipe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.55, { pitch: -200, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1332,12 +1045,7 @@ export function buildFullSwipe(): Rig {
 export function buildWrapFullHyper(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, 0.38);
-  r.at(0.18, { heading: 30, ...legL(-10, -35, 60, 0, -60), ...legR(30, -5, 45), ...armL(50, 20, 20), ...armR(50, -160, 20), ...torso(15, 0, -20), ...head(5, -10) });
-  r.at(0.3, { heading: 80, ...legL(-20, -20, 55, 0, -60), ...legR(35, 0, 50), ...armL(120, 60, 15), ...armR(100, -120, 20), ...torso(5, 0, 10), ...head(0, 20) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.38, { twist: 0, roll: 0, heading: 120, pitch: -20, ...legL(10, 10, 70, 0, -50), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 20), ...head(-20, 30) });
+  wrapStep(r, 0.38);
   r.flight(0.38, 0.82, { travel: [0.2, 0] });
   r.at(0.49, { heading: 140, pitch: -110, twist: 90, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.62, { heading: 160, pitch: -215, twist: 220, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...head(-20, 30) });
@@ -1356,10 +1064,7 @@ export function buildWrapFullHyper(): Rig {
 export function buildArabianAxe(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   r.at(0.42, { pitch: -75, twist: 100, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   r.at(0.52, { pitch: -150, twist: 180, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(30, 0, 0), ...head(25, 0) });
@@ -1378,10 +1083,7 @@ export function buildArabianAxe(): Rig {
 export function buildGainerSwitchHalf(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, twist: 0, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.5] });
   r.at(0.48, { pitch: -120, twist: 0, ...legR(85, 0, 5), ...legL(5, 0, 40), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-15, 0, 0), ...head(-40, 0) });
   // The half twist, arms in, while the legs switch.
@@ -1399,10 +1101,7 @@ export function buildGainerSwitchHalf(): Rig {
 export function buildTakFullSwipe(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  cheatStep(r, 0.4);
-  r.at(0.28, { pitch: 0, heading: 165, ...legR(35, 0, 55), ...legL(45, 10, 85, 0, -40), ...armL(55, 110, 30), ...armR(50, -40, 30), ...torso(18, 0, 25), ...head(5, 50) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.4, { twist: 0, roll: 0, heading: 210, pitch: -20, ...legL(60, 30, 40), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 30), ...head(-20, 40) });
+  takStep(r, 0.4);
   r.flight(0.4, 0.86, { travel: [0.2, 0] });
   r.at(0.5, { heading: 230, pitch: -110, twist: 90, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.6, { heading: 250, pitch: -215, twist: 220, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...head(-20, 30) });
@@ -1422,12 +1121,7 @@ export function buildTakFullSwipe(): Rig {
 export function buildWrapFullSwipe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, 0.38);
-  r.at(0.18, { heading: 30, ...legL(-10, -35, 60, 0, -60), ...legR(30, -5, 45), ...armL(50, 20, 20), ...armR(50, -160, 20), ...torso(15, 0, -20), ...head(5, -10) });
-  r.at(0.3, { heading: 80, ...legL(-20, -20, 55, 0, -60), ...legR(35, 0, 50), ...armL(120, 60, 15), ...armR(100, -120, 20), ...torso(5, 0, 10), ...head(0, 20) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.38, { twist: 0, roll: 0, heading: 120, pitch: -20, ...legL(10, 10, 70, 0, -50), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 20), ...head(-20, 30) });
+  wrapStep(r, 0.38);
   r.flight(0.38, 0.84, { travel: [0.2, 0] });
   r.at(0.48, { heading: 140, pitch: -110, twist: 90, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 160, pitch: -215, twist: 220, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...head(-20, 30) });
@@ -1447,10 +1141,7 @@ export function buildWrapFullSwipe(): Rig {
 export function buildFullDown(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 0, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(30, 0, 0), ...head(-10, 0) });
   r.at(0.52, { pitch: -185, twist: 0, ...legsTuck, ...armsTight, ...torso(40, 0, 0), ...head(0, 0) });
@@ -1469,10 +1160,7 @@ export function buildFullDown(): Rig {
 export function buildGainerScissor(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, twist: 0, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.45] });
   r.at(0.45, { pitch: -80, twist: 100, ...legL(25, 5, 40), ...legR(80, -5, 20), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   // The scissor: semi-piked right leg, the right hand on its shin.
@@ -1491,10 +1179,7 @@ export function buildGainerScissor(): Rig {
 export function buildArabianScissor(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   r.at(0.42, { pitch: -75, twist: 100, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -140, twist: 180, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(30, 0, 0), ...head(25, 0) });
@@ -1515,11 +1200,7 @@ export function buildArabianScissor(): Rig {
 export function buildJanitorScissorTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  // As in the janitor, both feet push off and land together with the legs parallel.
-  r.start({ ...armsDown, ...legL(0, 0), ...legR(0, 0) });
-  r.pin("L", 0, 0.3);
-  r.at(0.16, { heading: 0, pitch: 25, ...legL(65, 0, 60, 0, -8), ...legR(65, 0, 60, 0, -8), ...armsBack, ...torso(20, 0, -10), ...head(-5, 0) });
-  r.at(0.3, { heading: 8, pitch: 90, twist: 0, ...legL(88, 0, 5, 0, 35), ...legR(88, 0, 5, 0, 35), ...armL(100, 40, 10), ...armR(80, -20, 20), ...torso(5, 0, 15), ...head(-25, 15) });
+  divePunch(r, 0.3);
   r.flight(0.3, 0.78, { travel: [0.1, 0.6] });
   // Both legs leave the floor alike, so neither foot slides before takeoff.
   r.at(0.33, { heading: 18, pitch: 78, twist: 0, ...legL(45, 0, 5), ...legR(45, 0, 5), ...armL(100, 10, 10), ...armR(100, -10, 10), ...torso(5, 0, 5), ...head(-20, 10) });
@@ -1544,10 +1225,7 @@ export function buildJanitorScissorTwist(): Rig {
 export function buildFullLateRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -100, twist: 130, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -185, twist: 280, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1569,10 +1247,7 @@ export function buildFullLateRound(): Rig {
 export function buildFullScissor(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -100, twist: 130, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -185, twist: 290, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1593,10 +1268,7 @@ export function buildFullScissor(): Rig {
 export function buildDoubleFull(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -100, twist: 160, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.51, { pitch: -190, twist: 390, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1614,10 +1286,7 @@ export function buildDoubleFull(): Rig {
 export function buildFullDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.55, { pitch: -210, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1638,10 +1307,7 @@ export function buildFullDoubleleg(): Rig {
 export function buildFullHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -120, twist: 100, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.53, { pitch: -215, twist: 185, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1663,10 +1329,7 @@ export function buildFullHyperhook(): Rig {
 export function buildFullShuriken(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.44, { pitch: -110, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.54, { pitch: -195, twist: 200, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -1687,10 +1350,7 @@ export function buildFullShuriken(): Rig {
 export function buildArabianScissorHalf(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  standingLoad(r, 0.32);
   r.flight(0.32, 0.8, { travel: [0, -0.5] });
   r.at(0.42, { pitch: -75, twist: 100, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -140, twist: 180, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(30, 0, 0), ...head(25, 0) });
@@ -1711,10 +1371,7 @@ export function buildArabianScissorHalf(): Rig {
 export function buildTripleFull(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.41, { pitch: -90, twist: 170, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.49, { pitch: -165, twist: 420, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1732,10 +1389,7 @@ export function buildTripleFull(): Rig {
 export function buildDoubleFullRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -95, twist: 160, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -170, twist: 380, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1756,10 +1410,7 @@ export function buildDoubleFullRound(): Rig {
 export function buildDoubleFullHyperhook(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -110, twist: 180, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -200, twist: 380, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1781,10 +1432,7 @@ export function buildDoubleFullHyperhook(): Rig {
 export function buildGainerScissorSwipe(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, twist: 0, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.8, { travel: [0, 0.45] });
   r.at(0.45, { pitch: -80, twist: 100, ...legL(25, 5, 40), ...legR(80, -5, 20), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   // The scissor: semi-piked right leg, the right hand on its shin.
@@ -1805,10 +1453,7 @@ export function buildGainerScissorSwipe(): Rig {
 export function buildDoubleFullSwipe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -95, twist: 160, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -170, twist: 380, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1830,10 +1475,7 @@ export function buildDoubleFullSwipe(): Rig {
 export function buildDoubleFullDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.42, { pitch: -100, twist: 160, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.5, { pitch: -180, twist: 380, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1854,10 +1496,7 @@ export function buildDoubleFullDoubleleg(): Rig {
 export function buildTripleFullHyper(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   r.at(0.41, { pitch: -90, twist: 170, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.49, { pitch: -165, twist: 420, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -1870,16 +1509,6 @@ export function buildTripleFullHyper(): Rig {
   settle(r, "L", 0.86, 0.92, { pitch: -360, twist: 1080 }, 8);
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
   return r;
-}
-
-/** The wrap full's setup: from a hyper landing on the right foot, the left leg
- * wraps behind the base leg and the body turns to take off from the right foot. */
-function wrapSetup(r: Rig) {
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, 0.38);
-  r.at(0.18, { heading: 30, ...legL(-10, -35, 60, 0, -60), ...legR(30, -5, 45), ...armL(50, 20, 20), ...armR(50, -160, 20), ...torso(15, 0, -20), ...head(5, -10) });
-  r.at(0.3, { heading: 80, ...legL(-20, -20, 55, 0, -60), ...legR(35, 0, 50), ...armL(120, 60, 15), ...armR(100, -120, 20), ...torso(5, 0, 10), ...head(0, 20) });
-  r.at(0.38, { heading: 120, pitch: -20, twist: 0, roll: 0, ...legL(10, 10, 70, 0, -50), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 20), ...head(-20, 30) });
 }
 
 /** Two off-axis twists during the back flip (the double version of the wrap
@@ -1902,7 +1531,7 @@ function offAxisDoubleFull(r: Rig, uOff: number, uLand: number, headingAtTakeoff
 export function buildWrapDoubleFull(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  wrapSetup(r);
+  wrapStep(r, 0.38);
   offAxisDoubleFull(r, 0.38, 0.84, 120);
   return r;
 }
@@ -1911,10 +1540,7 @@ export function buildWrapDoubleFull(): Rig {
 export function buildTakDoubleFull(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  cheatStep(r, 0.4);
-  r.at(0.28, { pitch: 0, heading: 165, ...legR(35, 0, 55), ...legL(45, 10, 85, 0, -40), ...armL(55, 110, 30), ...armR(50, -40, 30), ...torso(18, 0, 25), ...head(5, 50) });
-  // The twist and roll start only once the foot has left the floor.
-  r.at(0.4, { heading: 210, pitch: -20, twist: 0, roll: 0, ...legL(60, 30, 40), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 30), ...head(-20, 40) });
+  takStep(r, 0.4);
   offAxisDoubleFull(r, 0.4, 0.82, 210);
   return r;
 }
@@ -1925,10 +1551,7 @@ export function buildTakDoubleFull(): Rig {
 export function buildKickFull(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -10, twist: 0, ...legL(0, 5, 5, 0, 35), ...legR(0, -5, 5, 0, 35), ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.32, 10);
   r.flight(0.32, 0.8, { travel: [0, -0.25] });
   // The flash kick: the right leg kicks up over the top as the body goes back.
   r.at(0.43, { pitch: -120, twist: 0, ...legR(85, 0, 5), ...legL(5, 0, 40), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-15, 0, 0), ...head(-40, 0) });
@@ -1951,10 +1574,7 @@ export function buildKickFull(): Rig {
 export function buildDoubleArabian(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.32);
   r.flight(0.32, 0.82, { travel: [0, -0.6] });
   r.at(0.4, { pitch: -80, twist: 120, ...legL(15, 5, 25), ...legR(15, -5, 25), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
   // Half twist done: the rotation carries on forward as two tight front tucks.
@@ -1969,21 +1589,12 @@ export function buildDoubleArabian(): Rig {
   return r;
 }
 
-/** The start of every full: squat, swing the arms back, and push off both
- * feet into the back flip at u=0.33. */
-function fullTakeoff(r: Rig) {
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.33);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.33, { pitch: -15, twist: 0, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
-}
-
 /** Quad Full: a back flip with four twists about the long axis, the body long
  * and the arms pulled in tight, landing on both feet. */
 export function buildQuadFull(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.8, { travel: [0, -0.4] });
   const tight = { ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(0, 0) };
   r.at(0.41, { pitch: -90, twist: 220, ...tight, ...head(-15, 0) });
@@ -2003,7 +1614,7 @@ export function buildQuadFull(): Rig {
 export function buildTripleFullRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   const tight = { ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(0, 0) };
   r.at(0.41, { pitch: -90, twist: 180, ...tight, ...head(-15, 0) });
@@ -2026,7 +1637,7 @@ export function buildTripleFullRound(): Rig {
 export function buildTripleFullHyperhook(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.41, { pitch: -110, twist: 200, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.48, { pitch: -190, twist: 470, ...legL(15, 5, 15), ...legR(15, -5, 15), ...armsTight, ...torso(10, 0, 0), ...head(-5, 0) });
@@ -2048,10 +1659,7 @@ export function buildTripleFullHyperhook(): Rig {
 export function buildKickDoubleFull(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...legL(45, 8, 70), ...legR(45, -8, 70), ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -10, twist: 0, ...legL(0, 5, 5, 0, 35), ...legR(0, -5, 5, 0, 35), ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.32, 10);
   r.flight(0.32, 0.82, { travel: [0, -0.25] });
   // The flash kick: the right leg kicks up over the top as the body goes back.
   r.at(0.43, { pitch: -120, twist: 0, ...legR(85, 0, 5), ...legL(5, 0, 40), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-15, 0, 0), ...head(-40, 0) });
@@ -2070,20 +1678,12 @@ export function buildKickDoubleFull(): Rig {
   return r;
 }
 
-/** The tak full's entry: the cheat step, then the right foot takes off while
- * the left leg wraps in, the twist and roll held still until the foot leaves. */
-function takEntry(r: Rig) {
-  cheatStep(r, 0.4);
-  r.at(0.28, { pitch: 0, heading: 165, ...legR(35, 0, 55), ...legL(45, 10, 85, 0, -40), ...armL(55, 110, 30), ...armR(50, -40, 30), ...torso(18, 0, 25), ...head(5, 50) });
-  r.at(0.4, { heading: 210, pitch: -20, twist: 0, roll: 0, ...legL(60, 30, 40), ...legR(0, 0, 5, 0, 35), ...armsUp, ...torso(-10, 0, 30), ...head(-20, 40) });
-}
-
 /** Tak Double Full Hyper: the tak double full landing in hyper, on the right
  * foot, with the left leg held up and set down after. */
 export function buildTakDoubleFullHyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  takEntry(r);
+  takStep(r, 0.4);
   r.flight(0.4, 0.82, { travel: [0.2, 0] });
   r.at(0.48, { heading: 230, pitch: -100, twist: 160, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.56, { heading: 245, pitch: -190, twist: 380, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...armsTight, ...head(-20, 30) });
@@ -2102,7 +1702,7 @@ export function buildTakDoubleFullHyper(): Rig {
 export function buildTakDoubleFullRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  takEntry(r);
+  takStep(r, 0.4);
   r.flight(0.4, 0.84, { travel: [0.2, 0] });
   r.at(0.47, { heading: 230, pitch: -100, twist: 170, roll: -24, ...legL(25, 5, 60), ...legR(25, -5, 60), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.55, { heading: 245, pitch: -190, twist: 400, roll: -24, ...legL(20, 5, 50), ...legR(20, -5, 50), ...armsTight, ...head(-20, 30) });
@@ -2141,10 +1741,7 @@ export function buildCorkscrewShuriken(): Rig {
 export function buildDoubleBackTuck(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.32);
-  r.at(0.18, { ...squat, ...armsBack, ...torso(15, 0, 0), ...head(5, 0) });
-  r.at(0.32, { pitch: -15, ...pushOff, ...armsUp, ...torso(-10, 0, 0), ...head(-25, 0) });
+  roundoffPunch(r, 0.32);
   r.flight(0.32, 0.82, { travel: [0, -0.4] });
   r.at(0.39, { pitch: -100, ...legL(60, 5, 70), ...legR(60, -5, 70), ...armL(110, 30, 30), ...armR(110, -30, 30), ...torso(10, 0, 0), ...head(-25, 0) });
   r.at(0.47, { pitch: -250, ...legsTuck, ...armsTight, ...torso(40, 0, 0), ...head(35, 0) });
@@ -2163,7 +1760,7 @@ export function buildDoubleBackTuck(): Rig {
 export function buildRodeoFull(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.82, { travel: [0, -0.4] });
   const grab = { ...legL(-22, 5, 125, 0, 40), ...legR(15, -5, 30), ...armL(65, 178, 10), ...armR(150, -80, 15), ...torso(-30, 0, 0), ...head(-30, 0) };
   // The legs bend away only after leaving the floor, or the push-off keeps moving the planted feet.
@@ -2184,7 +1781,7 @@ export function buildRodeoFull(): Rig {
 export function buildFullSnapu(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.43, { pitch: -105, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.51, { pitch: -170, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });
@@ -2240,7 +1837,7 @@ export function buildCorkscrewDoubleleg(): Rig {
  * before the twist starts, landing on the left foot (complete). */
 export function buildDragonflyCorkscrew(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 0);
   r.flight(0.36, 0.84, { travel: [0.3, 0.5] });
   r.at(0.44, { heading: 50, pitch: -70, twist: 0, roll: -5, ...legR(112, -90, 0, 0, 30), ...legL(10, 5, 40), ...armL(60, 120, 30), ...armR(60, -110, 40), ...torso(0, 20, 0), ...head(-15, -40) });
   r.at(0.51, { heading: 60, pitch: -135, twist: 60, roll: -24, ...legR(70, -10, 25), ...legL(10, 5, 40), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
@@ -2274,7 +1871,7 @@ function multiCorkFlight(r: Rig, turns: number) {
 /** Double Corkscrew: a corkscrew with two twists, a double full off one foot. */
 export function buildDoubleCorkscrew(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 45);
   multiCorkFlight(r, 2);
   return r;
 }
@@ -2282,7 +1879,7 @@ export function buildDoubleCorkscrew(): Rig {
 /** Triple Corkscrew: a corkscrew with three twists. */
 export function buildTripleCorkscrew(): Rig {
   const r = new Rig(2.1);
-  corkTakeoff(r);
+  jStep(r, 0.36, 60);
   multiCorkFlight(r, 3);
   return r;
 }
@@ -2306,7 +1903,7 @@ function offAxisHyperhookFlight(r: Rig, uOff: number, uLand: number, h: number) 
 /** Wrap Full Hyperhook: the wrap full finished with a left-leg hook. */
 export function buildWrapFullHyperhook(): Rig {
   const r = new Rig(1.9);
-  wrapSetup(r);
+  wrapStep(r, 0.38);
   offAxisHyperhookFlight(r, 0.38, 0.83, 120);
   return r;
 }
@@ -2314,7 +1911,7 @@ export function buildWrapFullHyperhook(): Rig {
 /** Tak Full Hyperhook: the tak full finished with a left-leg hook. */
 export function buildTakFullHyperhook(): Rig {
   const r = new Rig(1.9);
-  takEntry(r);
+  takStep(r, 0.4);
   offAxisHyperhookFlight(r, 0.4, 0.84, 210);
   return r;
 }
@@ -2324,10 +1921,7 @@ export function buildTakFullHyperhook(): Rig {
 export function buildGainerHook(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  swingStance(r);
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { ...legL(25, 5, 35), ...legR(45, -5, 50), ...armsBack, ...torso(10, 0, 0), ...head(0, 0) });
-  r.at(0.36, { pitch: -20, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armsUp, ...torso(-15, 0, 0), ...head(-30, 0) });
+  gainerStep(r, 0.36);
   r.flight(0.36, 0.84, { travel: [0, 0.5] });
   r.at(0.48, { pitch: -125, ...legR(85, 0, 5), ...legL(5, 0, 40), ...armL(130, 100, 10), ...armR(130, -100, 10), ...torso(-15, 0, 0), ...head(-40, 0) });
   r.at(0.59, { pitch: -225, ...legR(50, 0, 30), ...legL(70, 60, 70), ...armL(70, 20, 90), ...armR(70, -40, 90), ...torso(0, 10, 10), ...head(-20, 20) });
@@ -2345,7 +1939,7 @@ export function buildGainerHook(): Rig {
  * leg crescents, chambers again and hooks, and the right foot lands first. */
 export function buildShurikenCutter(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 28);
   r.flight(0.36, 0.84, { travel: [0.3, 0.5] });
   r.at(0.45, { heading: 60, pitch: -110, twist: 90, roll: -24, ...legR(70, -10, 25), ...legL(10, 5, 40), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.54, { heading: 78, pitch: -200, twist: 210, roll: -24, ...legR(40, -5, 40), ...legL(0, 5, 40), ...armsTight, ...head(-20, 30) });
@@ -2367,7 +1961,7 @@ export function buildShurikenCutter(): Rig {
  * left-leg hyperhook, the right foot landing first. */
 export function buildCorkscrewSwipeknife(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 28);
   r.flight(0.36, 0.84, { travel: [0.3, 0.5] });
   r.at(0.45, { heading: 60, pitch: -110, twist: 100, roll: -24, ...legR(70, -10, 25), ...legL(10, 5, 40), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.54, { heading: 78, pitch: -195, twist: 230, roll: -24, ...legR(40, -5, 40), ...legL(0, 5, 40), ...armsTight, ...head(-20, 30) });
@@ -2387,7 +1981,7 @@ export function buildCorkscrewSwipeknife(): Rig {
  * before the left foot lands, a double corkscrew variation. */
 export function buildCorkscrewSnapu(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 28);
   r.flight(0.36, 0.84, { travel: [0.3, 0.5] });
   r.at(0.44, { heading: 60, pitch: -95, twist: 100, roll: -24, ...legR(70, -10, 25), ...legL(10, 5, 40), ...armsTight, ...torso(5, 0, 0), ...head(-20, 30) });
   r.at(0.52, { heading: 75, pitch: -165, twist: 230, roll: -24, ...legR(40, -5, 40), ...legL(0, 5, 40), ...armsTight, ...head(-20, 30) });
@@ -2407,7 +2001,7 @@ export function buildCorkscrewSnapu(): Rig {
  * left hand on the way up, then released for the twist, landing on the left foot. */
 export function buildRodeoCorkscrew(): Rig {
   const r = new Rig(2.0);
-  corkTakeoff(r);
+  jStep(r, 0.36, 5);
   r.flight(0.36, 0.84, { travel: [0.3, 0.5] });
   const grab = { ...legL(-22, 5, 125, 0, 40), ...legR(40, -5, 30), ...armL(65, 178, 10), ...armR(150, -80, 15), ...torso(-30, 0, 0), ...head(-30, 0) };
   // The legs bend away only after leaving the floor, or the push-off keeps moving the planted foot.
@@ -2430,7 +2024,7 @@ export function buildRodeoCorkscrew(): Rig {
 export function buildFullWackknife(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  fullTakeoff(r);
+  roundoffPunch(r, 0.33);
   r.flight(0.33, 0.84, { travel: [0, -0.4] });
   r.at(0.43, { pitch: -105, twist: 110, ...legL(20, 5, 20), ...legR(20, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(-15, 0) });
   r.at(0.52, { pitch: -190, twist: 230, ...legL(25, 5, 30), ...legR(25, -5, 30), ...armsTight, ...torso(15, 0, 0), ...head(-5, 0) });

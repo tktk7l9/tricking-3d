@@ -8,10 +8,13 @@ import {
   makeSkeleton,
   type Body,
   type Effector,
-  type Rotations,
   type Touch,
 } from "./body";
 import { RECOVERY, solveMotion, type Frame } from "./motion";
+import { DEFAULTS, PoseTrack, type Pose } from "./pose";
+import { arrival, moments, type Moments, type RunUp, type StepIn, type Through } from "./runup";
+
+export type { Pose } from "./pose";
 
 /* Semantic rig for authoring tricking motion.
  *
@@ -32,95 +35,13 @@ import { RECOVERY, solveMotion, type Frame } from "./motion";
  *   - outside flights the lowest contact point (feet, optionally hands) is
  *     kept on the floor, so limbs never sink through it.
  *
- * Conventions (character at origin facing +Z, +X is the character's left):
- *   heading  yaw about world Y, positive = turning left (counter-clockwise
- *            seen from above). The whole catalogue is modelled for a
- *            left-twisting (counter-clockwise) tricker.
- *   pitch    rotation about the heading frame's X: positive = head forward /
- *            front flip, negative = back flip.
- *   roll     rotation about the body's Z: positive tips the head toward the
- *            character's right, negative toward the left.
- *   twist    rotation about the body's own long axis (applied innermost).
- *   tilt/spin  rotation `spin` about an axis tilted `tilt` degrees forward
- *            from vertical (raiz-style off-axis spins).
- *   legs     el = hip flexion (0 straight down, 90 thigh horizontal forward,
- *            negative = behind), az = horizontal direction of the thigh
- *            (0 forward, +90 out to the character's left, -90 to the right),
- *            turn = rotation about the thigh, knee = flexion (shin back),
- *            foot = plantar flexion (toes down).
- *   arms     el = 0 hanging, 90 horizontal, 180 overhead; az as for legs
- *            (+90 = out to the left side); elbow = flexion (hand toward the
- *            shoulder's front).
+ * How the body gets there is not authored pose by pose: `takeoff(u, pose, ...)`
+ * and `stepIn(u, pose, ...)` name the steps that lead to a pose, and runup.ts
+ * works out the motion that brings the speed and the turning the trick needs.
+ *
+ * The channels and their conventions are described in pose.ts.
  */
 
-export type Channel =
-  | "heading"
-  | "pitch"
-  | "roll"
-  | "twist"
-  | "tilt"
-  | "spin"
-  | "bend"
-  | "side"
-  | "torsoTwist"
-  | "nod"
-  | "turn"
-  | "headTilt"
-  | "L.az"
-  | "L.el"
-  | "L.turn"
-  | "L.knee"
-  | "L.foot"
-  | "R.az"
-  | "R.el"
-  | "R.turn"
-  | "R.knee"
-  | "R.foot"
-  | "armL.az"
-  | "armL.el"
-  | "armL.turn"
-  | "armL.elbow"
-  | "armR.az"
-  | "armR.el"
-  | "armR.turn"
-  | "armR.elbow";
-
-export type Pose = Partial<Record<Channel, number>>;
-
-const DEFAULTS: Record<Channel, number> = {
-  heading: 0,
-  pitch: 0,
-  roll: 0,
-  twist: 0,
-  tilt: 0,
-  spin: 0,
-  bend: 0,
-  side: 0,
-  torsoTwist: 0,
-  nod: 0,
-  turn: 0,
-  headTilt: 0,
-  "L.az": 0,
-  "L.el": 0,
-  "L.turn": 0,
-  "L.knee": 0,
-  "L.foot": 0,
-  "R.az": 0,
-  "R.el": 0,
-  "R.turn": 0,
-  "R.knee": 0,
-  "R.foot": 0,
-  "armL.az": 90,
-  "armL.el": 10,
-  "armL.turn": 0,
-  "armL.elbow": 10,
-  "armR.az": -90,
-  "armR.el": 10,
-  "armR.turn": 0,
-  "armR.elbow": 10,
-};
-
-const DEG = Math.PI / 180;
 /** A foot or hand must come this close to the floor (metres) to be planted,
  * and stays planted until it rises above HOLD (a little hysteresis, so a
  * contact is not dropped for a frame while the weight shifts). */
@@ -129,62 +50,20 @@ const HOLD = 0.03;
 /** Flights up to this long (seconds) keep their length; the rest is scaled. */
 const SHORT_FLIGHT = 0.6;
 const AIRTIME_SCALE = 0.62;
-/** How drawn out the run-up is where it starts and where it ends in the takeoff. */
-const CALM = 1.45;
-const RUSH = 0.8;
-
-type Key = { t: number; v: number };
-
-/** Monotone cubic (Fritsch–Carlson) interpolation; holds the end values outside the keys. */
-export function sampleCurve(keys: Key[], t: number): number {
-  const n = keys.length;
-  if (t <= keys[0].t) return keys[0].v;
-  if (t >= keys[n - 1].t) return keys[n - 1].v;
-  let i = 0;
-  while (keys[i + 1].t < t) i++;
-  const a = keys[i];
-  const b = keys[i + 1];
-  const h = b.t - a.t;
-  const d = (b.v - a.v) / h;
-  const slopeAt = (j: number): number => {
-    if (j === 0 || j === n - 1) return d;
-    const d0 = (keys[j].v - keys[j - 1].v) / (keys[j].t - keys[j - 1].t);
-    const d1 = (keys[j + 1].v - keys[j].v) / (keys[j + 1].t - keys[j].t);
-    if (d0 * d1 <= 0) return 0;
-    return (d0 + d1) / 2;
-  };
-  let m0 = slopeAt(i);
-  let m1 = slopeAt(i + 1);
-  // Fritsch–Carlson limiter keeps the segment monotone (no overshoot).
-  const alpha = m0 / d;
-  const beta = m1 / d;
-  const s = alpha * alpha + beta * beta;
-  if (s > 9) {
-    const tau = 3 / Math.sqrt(s);
-    m0 = tau * alpha * d;
-    m1 = tau * beta * d;
-  }
-  const u = (t - a.t) / h;
-  const u2 = u * u;
-  const u3 = u2 * u;
-  return (
-    (2 * u3 - 3 * u2 + 1) * a.v +
-    (u3 - 2 * u2 + u) * h * m0 +
-    (-2 * u3 + 3 * u2) * b.v +
-    (u3 - u2) * h * m1
-  );
-}
 
 type Pin = { effector: Effector; t0: number; t1: number };
 type Flight = { t0: number; t1: number; travel: [number, number] };
+type Entry = { from: number; spec: StepIn; until: number; time: number };
 
 export class Rig {
   readonly duration: number;
-  private keys = new Map<Channel, Key[]>();
+  private track = new PoseTrack();
   private pins: Pin[] = [];
   private flights: Flight[] = [];
   private fps: number;
   private handsTouch: boolean;
+  private lead: RunUp | null = null;
+  private entry: Entry | null = null;
   private timeline: { authored: number; clip: number }[] = [];
 
   constructor(duration: number, opts: { fps?: number; hands?: boolean } = {}) {
@@ -201,15 +80,7 @@ export class Rig {
 
   /** Key several channels at normalized time u (0..1 of the clip). */
   at(u: number, pose: Pose): this {
-    const t = u * this.duration;
-    for (const [ch, v] of Object.entries(pose) as [Channel, number][]) {
-      const list = this.keys.get(ch) ?? [];
-      const existing = list.find((k) => Math.abs(k.t - t) < 1e-6);
-      if (existing) existing.v = v;
-      else list.push({ t, v });
-      list.sort((a, b) => a.t - b.t);
-      this.keys.set(ch, list);
-    }
+    this.track.at(u * this.duration, pose);
     return this;
   }
 
@@ -230,71 +101,24 @@ export class Rig {
     return this;
   }
 
-  value(ch: Channel, t: number): number {
-    const list = this.keys.get(ch);
-    return list ? sampleCurve(list, t) : DEFAULTS[ch];
+  /** The takeoff of the first flight, at normalized time u: the pose in which the
+   * body leaves the floor and the run-up it comes from (see runup.ts). */
+  takeoff(u: number, pose: Pose, lead: RunUp): this {
+    this.lead = lead;
+    return this.at(u, { ...DEFAULTS, ...pose });
   }
 
-  /** Local rotation of every bone at time t (seconds). */
-  localRotations(t: number): Rotations {
-    const v = (ch: Channel) => this.value(ch, t);
-    const out = {} as Rotations;
-    for (const k of BONES) out[k] = new THREE.Quaternion();
+  /** The steps into a trick that goes down onto a hand: they lead to the pose at
+   * normalized time u, in which a foot has just been planted. The body takes
+   * `time` seconds from there to normalized time `until`. */
+  stepIn(u: number, pose: Pose, spec: StepIn, until = 1, time = (until - u) * this.duration): this {
+    this.entry = { from: u * this.duration, spec, until: until * this.duration, time };
+    return this.at(u, { ...DEFAULTS, ...pose });
+  }
 
-    // hips: heading · tilted spin · pitch · roll · twist
-    const tilt = v("tilt");
-    out.hips
-      .copy(rotY(v("heading")))
-      .multiply(rotX(tilt))
-      .multiply(rotY(v("spin")))
-      .multiply(rotX(-tilt))
-      .multiply(rotX(v("pitch")))
-      .multiply(rotZ(v("roll")))
-      .multiply(rotY(v("twist")));
-
-    // torso spread over three vertebrae
-    const bend = v("bend");
-    const side = -v("side");
-    const tw = v("torsoTwist");
-    out.spine.copy(eulerQ(bend * 0.4, tw * 0.3, side * 0.4));
-    out.spine1.copy(eulerQ(bend * 0.4, tw * 0.4, side * 0.4));
-    out.spine2.copy(eulerQ(bend * 0.2, tw * 0.3, side * 0.2));
-    out.neck.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.4, -v("headTilt") * 0.4));
-    out.head.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.6, -v("headTilt") * 0.6));
-
-    // legs
-    for (const side of ["L", "R"] as const) {
-      const up = side === "L" ? "leftUpLeg" : "rightUpLeg";
-      const lo = side === "L" ? "leftLeg" : "rightLeg";
-      const ft = side === "L" ? "leftFoot" : "rightFoot";
-      out[up]
-        .copy(rotY(v(`${side}.az`)))
-        .multiply(rotX(-v(`${side}.el`)))
-        .multiply(rotY(v(`${side}.turn`)));
-      out[lo].copy(rotX(v(`${side}.knee`)));
-      out[ft].copy(rotX(v(`${side}.foot`)));
-    }
-
-    // arms: rest direction is ±X, rotate it to hang down first
-    for (const side of ["L", "R"] as const) {
-      const arm = side === "L" ? "leftArm" : "rightArm";
-      const fore = side === "L" ? "leftForeArm" : "rightForeArm";
-      const sign = side === "L" ? 1 : -1;
-      const name = side === "L" ? "armL" : "armR";
-      out[arm]
-        .copy(rotY(v(`${name}.az`)))
-        .multiply(rotX(-v(`${name}.el`)))
-        // The upper arm swings the short way from hanging, so the elbow keeps
-        // folding to the front of the body wherever the arm points.
-        .multiply(rotY(v(`${name}.turn`) - v(`${name}.az`)))
-        .multiply(rotZ(-90 * sign));
-      // The collarbone lifts and rolls with the arm, up to 30° when it is overhead.
-      const raise = Math.max(0, Math.min(180, v(`${name}.el`)) - 30) * 0.2;
-      const shoulder = out[side === "L" ? "leftShoulder" : "rightShoulder"].copy(rotZ(sign * raise));
-      out[arm].premultiply(shoulder.clone().invert());
-      out[fore].copy(rotY(-sign * v(`${name}.elbow`)));
-    }
-    return out;
+  /** When the parts of the run-up happen in the clip, and the landing after it (seconds). */
+  get moments(): (Moments & { landing: number }) | null {
+    return this.lead && { ...moments(this.lead), landing: this.tempo(this.flights[0].t1) };
   }
 
   /** Seconds a flight takes in the clip. Authored airtimes are drawn out so that
@@ -305,14 +129,19 @@ export class Rig {
     return T <= SHORT_FLIGHT ? T : SHORT_FLIGHT + (T - SHORT_FLIGHT) * AIRTIME_SCALE;
   }
 
-  /** Clip time (seconds) of an authored time: the run-up starts slowly and
-   * gathers speed towards the first takeoff, and flights get their airtime. */
+  /** Clip time (seconds) of an authored time: the run-up comes before what is
+   * authored and takes the time it needs, and flights get their airtime. */
   private tempo(t: number): number {
     let out = t;
-    const first = this.flights[0]?.t0 ?? 0;
-    if (first > 0) {
-      const x = Math.min(1, t / first);
-      out += first * x * (CALM - 1 + ((RUSH - CALM) * x) / 2);
+    if (this.lead) {
+      const first = this.flights[0].t0;
+      out += (moments(this.lead).off - first) * Math.min(1, t / first);
+    }
+    if (this.entry) {
+      // Slower at first, and at the authored pace from `until` on.
+      const { from, spec, until, time } = this.entry;
+      const x = Math.min((t - from) / (until - from), 1);
+      out += arrival(spec.steps) - from + (time - (until - from)) * x * (2 - x);
     }
     for (const f of this.flights) {
       const cut = f.t1 - f.t0 - this.airtime(f);
@@ -337,18 +166,38 @@ export class Rig {
     return round6(Math.ceil((this.tempo(this.duration) + RECOVERY) * 20 - 1e-6) / 20);
   }
 
-  /** The clip for a body of these measures. */
-  build(name: string, body: Body): THREE.AnimationClip {
-    const authored = this.sampleTimes();
+  /** This trick up to its first landing, for another one to go on from. */
+  get through(): Through {
+    const time = this.tempo(this.flights[0].t1);
+    return { time, frames: (body) => this.solve(body).filter((f) => f.t < time + 1e-6) };
+  }
+
+  /** The frames of the clip for a body of these measures. */
+  private solve(body: Body): Frame[] {
+    // With a run-up, only what comes after it is authored.
+    const from = this.lead ? this.flights[0].t0 : (this.entry?.from ?? 0);
+    const authored = this.sampleTimes().filter((t) => t >= from - 1e-9);
     const frames = this.contactFrames(authored, body);
     const flights = this.flights.map((f) => ({ t0: this.tempo(f.t0), t1: this.tempo(f.t1) }));
     const plants = this.pins.flatMap(({ effector, t0, t1 }) =>
       effector === "handL" || effector === "handR" ? [{ hand: effector, t0: this.tempo(t0), t1: this.tempo(t1) }] : [],
     );
-    solveMotion(body, frames, flights, { plants, fps: this.fps, end: this.clipDuration });
+    const spec = this.lead ?? this.entry?.spec;
+    const lead = spec ? { spec, pose: this.track.pose(from) } : null;
+    const before = solveMotion(body, frames, flights, { plants, fps: this.fps, end: this.clipDuration, lead });
 
     this.timeline = authored.map((t, i) => ({ authored: t, clip: frames[i].t }));
+    if (lead) this.timeline.unshift({ authored: 0, clip: 0 });
+    // The figure starts where the camera looks: at the origin.
+    const all = [...before, ...frames];
+    const start = all[0].hips.clone().setY(0);
+    for (const f of all) f.hips.sub(start);
+    return all;
+  }
 
+  /** The clip for a body of these measures. */
+  build(name: string, body: Body): THREE.AnimationClip {
+    const frames = this.solve(body);
     const times = frames.map((f) => f.t);
     const tracks: THREE.KeyframeTrack[] = BONES.map(
       (k) =>
@@ -382,7 +231,7 @@ export class Rig {
     let takeoff: THREE.Vector2 | null = null;
 
     for (const t of times) {
-      const local = this.localRotations(t);
+      const local = this.track.rotations(t);
       applyRotations(skel, local);
       const rel = contactPositions(body, skel);
 
@@ -426,7 +275,7 @@ export class Rig {
     const set = new Set<number>();
     const n = Math.round(this.duration * this.fps);
     for (let i = 0; i <= n; i++) set.add(round6((this.duration * i) / n));
-    for (const list of this.keys.values()) for (const k of list) set.add(round6(k.t));
+    for (const t of this.track.times()) set.add(round6(t));
     for (const p of this.pins) {
       set.add(round6(p.t0));
       set.add(round6(p.t1));
@@ -451,12 +300,4 @@ export class Rig {
   }
 }
 
-const AX = new THREE.Vector3(1, 0, 0);
-const AY = new THREE.Vector3(0, 1, 0);
-const AZ = new THREE.Vector3(0, 0, 1);
-const rotX = (deg: number) => new THREE.Quaternion().setFromAxisAngle(AX, deg * DEG);
-const rotY = (deg: number) => new THREE.Quaternion().setFromAxisAngle(AY, deg * DEG);
-const rotZ = (deg: number) => new THREE.Quaternion().setFromAxisAngle(AZ, deg * DEG);
-const eulerQ = (x: number, y: number, z: number) =>
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, "XYZ"));
 const round6 = (x: number) => Math.round(x * 1e6) / 1e6;

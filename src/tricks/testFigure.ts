@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mixamoBoneName } from "./authoring";
-import { BONES, makeSkeleton, type Body, type Effector, type Skeleton } from "./body";
+import { BONES, makeSkeleton, type Body, type Effector, type Rotations, type Skeleton } from "./body";
 
 /* The bare skeleton of a character, for playing clips in tests without
  * loading the model. */
@@ -27,4 +27,17 @@ export function effectorHeight({ bones, body }: Figure, effector: Effector): num
 export function effectorPivot({ bones, body }: Figure, effector: Effector): THREE.Vector3 {
   const { bone, pivot } = body.contacts[effector];
   return bones[bone].localToWorld(new THREE.Vector3(...pivot));
+}
+
+/** The keyframes of a built clip: every bone of the body, all at the same times. */
+export function framesOf(clip: THREE.AnimationClip): { t: number; local: Rotations; hips: THREE.Vector3 }[] {
+  const track = Object.fromEntries(clip.tracks.map((t) => [t.name, t]));
+  const hips = track[`${mixamoBoneName("hips")}.position`].values;
+  return Array.from(clip.tracks[0].times, (t, i) => ({
+    t,
+    local: Object.fromEntries(
+      BONES.map((k) => [k, new THREE.Quaternion().fromArray(track[`${mixamoBoneName(k)}.quaternion`].values, i * 4)]),
+    ) as Rotations,
+    hips: new THREE.Vector3().fromArray(hips, i * 3),
+  }));
 }

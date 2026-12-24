@@ -10,7 +10,7 @@ export default defineConfig({
       // Everything jsdom can exercise: state, DOM widgets, the boot entry, pure
       // helpers and the trick data/authoring DSL. Three.js rendering (scene,
       // character, analysis, animations) needs WebGL and is measured separately
-      // by the Cameras test only; the trick animations are covered by plausibility.test.ts.
+      // by the Cameras test only; the trick animations are covered by plausibility.test.ts and runups.test.ts.
       include: [
         "src/main.ts",
         "src/state/**/*.ts",
@@ -18,7 +18,7 @@ export default defineConfig({
         "src/lib/**/*.ts",
         "src/tricks/catalog.ts",
         "src/tricks/authoring.ts",
-        "src/tricks/{rig,body,motion,spin}.ts",
+        "src/tricks/{rig,pose,body,ik,motion,runup,spin}.ts",
       ],
       exclude: ["src/**/*.test.ts"],
       reporter: ["text", "json-summary", "html"],
@@ -31,7 +31,7 @@ export default defineConfig({
         "src/lib/**/*.ts": { statements: 98, branches: 95, functions: 100, lines: 98 },
         "src/main.ts": { statements: 98, branches: 90, functions: 100, lines: 98 },
         "src/tricks/{catalog,authoring}.ts": { statements: 96, branches: 98, functions: 100, lines: 96 },
-        "src/tricks/{rig,body,motion,spin}.ts": { statements: 98, branches: 95, functions: 100, lines: 98 },
+        "src/tricks/{rig,pose,body,ik,motion,runup,spin}.ts": { statements: 98, branches: 95, functions: 100, lines: 98 },
       },
     },
   },

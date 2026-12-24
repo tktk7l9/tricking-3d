@@ -68,19 +68,17 @@ import {
   buildButterflyTwistRound,
   buildButterflyTwistShuriken,
   buildButterflyTwistSwipe,
-  buildCartwheel,
   buildDoubleAerialTwist,
   buildTripleAerialTwist,
   buildDoubleButterflyTwist,
   buildDoubleButterflyTwistHyper,
   buildDoubleButterflyTwistRound,
   buildMasterscoot,
-  buildOneHandedCartwheel,
-  buildRoundoff,
   buildScoot,
   buildScootHyper,
   buildTripleButterflyTwist,
 } from "./inside";
+import { buildCartwheel, buildOneHandedCartwheel, buildRoundoff } from "./wheels";
 import {
   buildCheat720Twist,
   buildCheat720TwistRound,
