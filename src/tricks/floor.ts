@@ -147,11 +147,6 @@ export class FloorRig {
     return this;
   }
 
-  /** Clip time (seconds) of a normalized time. */
-  clipTime(u: number): number {
-    return u * this.clipDuration;
-  }
-
   /** How much of the weight something carries at time t. */
   private weight(t: number, { t0, t1, load = 1, ease = 0.1 }: { t0: number; t1: number; load?: number; ease?: number }): number {
     if (t < t0 - 1e-6 || t > t1 + 1e-6) return 0;
@@ -404,15 +399,18 @@ export class FloorRig {
 
   /** The plants a limb stands on, leaves or comes down to at time t, and how much it is on them. */
   private hold(limb: Limb, t: number): { k: number; hold: number }[] {
-    const own = this.plants.map((p, k) => ({ ...p, k })).filter((p) => p.limb === limb);
-    const on = own.find((p) => t >= p.t0 && t <= p.t1);
-    if (on) return [{ k: on.k, hold: 1 }];
-    const before = own.filter((p) => p.t1 < t).sort((a, b) => b.t1 - a.t1)[0];
-    const after = own.filter((p) => p.t0 > t).sort((a, b) => a.t0 - b.t0)[0];
+    let before: Plant | undefined;
+    let after: Plant | undefined;
+    for (const p of this.plants) {
+      if (p.limb !== limb) continue;
+      if (t >= p.t0 && t <= p.t1) return [{ k: this.plants.indexOf(p), hold: 1 }];
+      if (p.t1 < t && (!before || p.t1 > before.t1)) before = p;
+      if (p.t0 > t && (!after || p.t0 < after.t0)) after = p;
+    }
     const gap = before && after ? after.t0 - before.t1 : Infinity;
     const out: { k: number; hold: number }[] = [];
-    if (before) out.push({ k: before.k, hold: 1 - smooth(before.t1, before.t1 + Math.min(AWAY, gap), t) });
-    if (after) out.push({ k: after.k, hold: smooth(after.t0 - Math.min(DOWN, gap), after.t0, t) });
+    if (before) out.push({ k: this.plants.indexOf(before), hold: 1 - smooth(before.t1, before.t1 + Math.min(AWAY, gap), t) });
+    if (after) out.push({ k: this.plants.indexOf(after), hold: smooth(after.t0 - Math.min(DOWN, gap), after.t0, t) });
     return out.filter((h) => h.hold > 0);
   }
 
@@ -556,10 +554,11 @@ function swing(skel: Skeleton, local: Rotations, bone: BoneKey, by: THREE.Quater
 /** Bends the neck away from the floor where the head would sink into it. A head that hangs
  * straight down is put back into the neck, unless the body stands on it. */
 function liftHead(body: Body, skel: Skeleton, local: Rotations, lies: boolean) {
-  const skin = body.skin.filter((p) => p.bone === "head");
   for (let round = 0; round < 3; round++) {
     const neck = worldPos(skel.neck);
-    const low = skin.map((p) => p.at.clone().applyMatrix4(skel.head.matrixWorld)).reduce((a, b) => (b.y < a.y ? b : a));
+    const low = new THREE.Vector3(0, Infinity, 0);
+    const point = new THREE.Vector3();
+    for (const p of body.skin) if (p.bone === "head" && point.copy(p.at).applyMatrix4(skel.head.matrixWorld).y < low.y) low.copy(point);
     const need = above(low.y, lies ? -FLESH : 0.015, 0.01) - low.y;
     if (need < 5e-4) return;
     const arm = low.sub(neck);

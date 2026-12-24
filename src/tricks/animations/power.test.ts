@@ -16,7 +16,16 @@ const TOUCH = 0.03;
 
 type Part = BoneKey | "footL" | "footR" | "handL" | "handR";
 
-function play(id: string, body: Body) {
+type Played = ReturnType<typeof watch>;
+const played = new Map<Body, Map<string, Played>>([[MAN, new Map()], [WOMAN, new Map()]]);
+/** The move, built only once for all the tests that look at it. */
+function play(id: string, body: Body): Played {
+  const known = played.get(body)!;
+  if (!known.has(id)) known.set(id, watch(id, body));
+  return known.get(id)!;
+}
+
+function watch(id: string, body: Body) {
   const frames = framesOf(POWER[id]().build(id, body));
   const skel = makeSkeleton(body);
   let turned = 0;
