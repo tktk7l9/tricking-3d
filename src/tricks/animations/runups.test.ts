@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { MAN, WOMAN, centreOfMass, contactPositions, makeSkeleton, type Body } from "../body";
 import { TRICKS } from "../catalog";
+import { FloorRig } from "../floor";
 import { place } from "../ik";
 import { angularMomentum } from "../spin";
 import { framesOf } from "../testFigure";
@@ -72,8 +73,9 @@ describe.each([
 
     const when = rig.moments;
     if (!when) {
-      // Down onto a hand: the steps bring the speed that carries the body over it.
-      expect(most(times(0, 1.2).map(speed)), "speed of the steps").toBeGreaterThan(1);
+      // Down onto a hand: the steps bring the speed that carries the body over it. A power
+      // move starts lower and slower, and gathers its turning on the floor.
+      expect(most(times(0, 1.2).map(speed)), "speed of the steps").toBeGreaterThan(rig instanceof FloorRig ? 0.8 : 1);
       return;
     }
     const { step, plant, off, landing } = when;

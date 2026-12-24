@@ -91,6 +91,8 @@ export const DEFAULTS: Record<Channel, number> = {
   "armR.elbow": 10,
 };
 
+export const CHANNELS = Object.keys(DEFAULTS) as Channel[];
+
 const DEG = Math.PI / 180;
 
 type Key = { t: number; v: number };
@@ -164,70 +166,74 @@ export class PoseTrack {
 
   /** Every channel at time t. */
   pose(t: number): Pose {
-    return Object.fromEntries((Object.keys(DEFAULTS) as Channel[]).map((ch) => [ch, this.value(ch, t)]));
+    return Object.fromEntries(CHANNELS.map((ch) => [ch, this.value(ch, t)]));
   }
 
   /** Local rotation of every bone at time t (seconds). */
   rotations(t: number): Rotations {
-    const v = (ch: Channel) => this.value(ch, t);
-    const out = {} as Rotations;
-    for (const k of BONES) out[k] = new THREE.Quaternion();
-
-    // hips: heading · tilted spin · pitch · roll · twist
-    const tilt = v("tilt");
-    out.hips
-      .copy(rotY(v("heading")))
-      .multiply(rotX(tilt))
-      .multiply(rotY(v("spin")))
-      .multiply(rotX(-tilt))
-      .multiply(rotX(v("pitch")))
-      .multiply(rotZ(v("roll")))
-      .multiply(rotY(v("twist")));
-
-    // torso spread over three vertebrae
-    const bend = v("bend");
-    const side = -v("side");
-    const tw = v("torsoTwist");
-    out.spine.copy(eulerQ(bend * 0.4, tw * 0.3, side * 0.4));
-    out.spine1.copy(eulerQ(bend * 0.4, tw * 0.4, side * 0.4));
-    out.spine2.copy(eulerQ(bend * 0.2, tw * 0.3, side * 0.2));
-    out.neck.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.4, -v("headTilt") * 0.4));
-    out.head.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.6, -v("headTilt") * 0.6));
-
-    // legs
-    for (const side of ["L", "R"] as const) {
-      const up = side === "L" ? "leftUpLeg" : "rightUpLeg";
-      const lo = side === "L" ? "leftLeg" : "rightLeg";
-      const ft = side === "L" ? "leftFoot" : "rightFoot";
-      out[up]
-        .copy(rotY(v(`${side}.az`)))
-        .multiply(rotX(-v(`${side}.el`)))
-        .multiply(rotY(v(`${side}.turn`)));
-      out[lo].copy(rotX(v(`${side}.knee`)));
-      out[ft].copy(rotX(v(`${side}.foot`)));
-    }
-
-    // arms: rest direction is ±X, rotate it to hang down first
-    for (const side of ["L", "R"] as const) {
-      const arm = side === "L" ? "leftArm" : "rightArm";
-      const fore = side === "L" ? "leftForeArm" : "rightForeArm";
-      const sign = side === "L" ? 1 : -1;
-      const name = side === "L" ? "armL" : "armR";
-      out[arm]
-        .copy(rotY(v(`${name}.az`)))
-        .multiply(rotX(-v(`${name}.el`)))
-        // The upper arm swings the short way from hanging, so the elbow keeps
-        // folding to the front of the body wherever the arm points.
-        .multiply(rotY(v(`${name}.turn`) - v(`${name}.az`)))
-        .multiply(rotZ(-90 * sign));
-      // The collarbone lifts and rolls with the arm, up to 30° when it is overhead.
-      const raise = Math.max(0, Math.min(180, v(`${name}.el`)) - 30) * 0.2;
-      const shoulder = out[side === "L" ? "leftShoulder" : "rightShoulder"].copy(rotZ(sign * raise));
-      out[arm].premultiply(shoulder.clone().invert());
-      out[fore].copy(rotY(-sign * v(`${name}.elbow`)));
-    }
-    return out;
+    return rotationsOf((ch) => this.value(ch, t));
   }
+}
+
+/** Local rotation of every bone for the given values of the channels. */
+export function rotationsOf(v: (ch: Channel) => number): Rotations {
+  const out = {} as Rotations;
+  for (const k of BONES) out[k] = new THREE.Quaternion();
+
+  // hips: heading · tilted spin · pitch · roll · twist
+  const tilt = v("tilt");
+  out.hips
+    .copy(rotY(v("heading")))
+    .multiply(rotX(tilt))
+    .multiply(rotY(v("spin")))
+    .multiply(rotX(-tilt))
+    .multiply(rotX(v("pitch")))
+    .multiply(rotZ(v("roll")))
+    .multiply(rotY(v("twist")));
+
+  // torso spread over three vertebrae
+  const bend = v("bend");
+  const side = -v("side");
+  const tw = v("torsoTwist");
+  out.spine.copy(eulerQ(bend * 0.4, tw * 0.3, side * 0.4));
+  out.spine1.copy(eulerQ(bend * 0.4, tw * 0.4, side * 0.4));
+  out.spine2.copy(eulerQ(bend * 0.2, tw * 0.3, side * 0.2));
+  out.neck.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.4, -v("headTilt") * 0.4));
+  out.head.copy(eulerQ(v("nod") * 0.5, v("turn") * 0.6, -v("headTilt") * 0.6));
+
+  // legs
+  for (const side of ["L", "R"] as const) {
+    const up = side === "L" ? "leftUpLeg" : "rightUpLeg";
+    const lo = side === "L" ? "leftLeg" : "rightLeg";
+    const ft = side === "L" ? "leftFoot" : "rightFoot";
+    out[up]
+      .copy(rotY(v(`${side}.az`)))
+      .multiply(rotX(-v(`${side}.el`)))
+      .multiply(rotY(v(`${side}.turn`)));
+    out[lo].copy(rotX(v(`${side}.knee`)));
+    out[ft].copy(rotX(v(`${side}.foot`)));
+  }
+
+  // arms: rest direction is ±X, rotate it to hang down first
+  for (const side of ["L", "R"] as const) {
+    const arm = side === "L" ? "leftArm" : "rightArm";
+    const fore = side === "L" ? "leftForeArm" : "rightForeArm";
+    const sign = side === "L" ? 1 : -1;
+    const name = side === "L" ? "armL" : "armR";
+    out[arm]
+      .copy(rotY(v(`${name}.az`)))
+      .multiply(rotX(-v(`${name}.el`)))
+      // The upper arm swings the short way from hanging, so the elbow keeps
+      // folding to the front of the body wherever the arm points.
+      .multiply(rotY(v(`${name}.turn`) - v(`${name}.az`)))
+      .multiply(rotZ(-90 * sign));
+    // The collarbone lifts and rolls with the arm, up to 30° when it is overhead.
+    const raise = Math.max(0, Math.min(180, v(`${name}.el`)) - 30) * 0.2;
+    const shoulder = out[side === "L" ? "leftShoulder" : "rightShoulder"].copy(rotZ(sign * raise));
+    out[arm].premultiply(shoulder.clone().invert());
+    out[fore].copy(rotY(-sign * v(`${name}.elbow`)));
+  }
+  return out;
 }
 
 const AX = new THREE.Vector3(1, 0, 0);

@@ -4,8 +4,8 @@ import { MAN } from "./body";
 import { TRICK_FACTORIES, buildClipFor } from "./animations/index";
 
 describe("trick catalog", () => {
-  it("lists 193 tricks with unique ids and non-empty names", () => {
-    expect(TRICKS).toHaveLength(193);
+  it("lists 221 tricks with unique ids and non-empty names", () => {
+    expect(TRICKS).toHaveLength(221);
     const ids = TRICKS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of TRICKS) {

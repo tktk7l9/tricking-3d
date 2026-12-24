@@ -174,8 +174,15 @@ describe.each([
         expect(Math.min(...samples.map((s) => s.hands)), "a hand reaches the floor").toBeLessThan(0.05);
         return;
       }
-      const [a, b] = flight;
       const onFloor = (s: Sample) => Math.min(s.left, s.right) < 0.03;
+      if (trick.category === "power") {
+        // The feet may come down between the turns: from the first time both leave the floor to the last landing.
+        const up = samples.map((s) => !onFloor(s));
+        expectLeg(samples[up.indexOf(true) - 1], trick.takeoff, "takeoff");
+        expectLeg(samples[up.lastIndexOf(true) + 1], trick.landing, "landing");
+        return;
+      }
+      const [a, b] = flight;
       let off = a - 1;
       while (off > 0 && !onFloor(samples[off])) off--;
       let on = b + 1;

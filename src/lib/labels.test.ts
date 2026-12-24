@@ -21,6 +21,7 @@ describe("takeoffLabel / categoryLabel", () => {
     expect(categoryLabel("flip")).toBe("フリップ");
     expect(categoryLabel("twist")).toBe("ツイスト");
     expect(categoryLabel("transition")).toBe("トランジション");
+    expect(categoryLabel("power")).toBe("パワームーブ");
   });
 });
 

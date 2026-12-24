@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BoneKey } from "../character/Character";
+import { MAN_SKIN, WOMAN_SKIN, type Skin } from "./skin";
 
 /* The bodies the motion is solved for: joint offsets, the points that touch the
  * floor and how the mass is spread. All lengths in metres. */
@@ -47,6 +48,7 @@ type Measures = {
   mass: Record<"head" | "chest" | "belly" | "pelvis" | "upperArm" | "forearm" | "hand" | "thigh" | "shank" | "foot", number>;
   /** Where along a limb its centre of mass lies, from the joint nearer the trunk (0 to 1). */
   centre: Record<"upperArm" | "forearm" | "thigh" | "shank", number>;
+  skin: Skin;
 };
 
 type Contact = {
@@ -72,8 +74,10 @@ export class Body {
   /** The body as point masses (six per segment) that have the same mass, centre
    * and moments of inertia as the segments. The masses add up to 1. */
   readonly points: { bone: BoneKey; mass: number; at: Vec3 }[];
+  /** Points of the skin (in bone space) that may come to lie on the floor. */
+  readonly skin: { bone: BoneKey; at: THREE.Vector3 }[];
 
-  constructor({ joints, mass, centre }: Measures) {
+  constructor({ joints, mass, centre, skin }: Measures) {
     this.joints = Object.fromEntries(
       BONES.map((k) => {
         const [x, y, z] = joints[k.replace("right", "left") as keyof Measures["joints"]];
@@ -99,6 +103,14 @@ export class Body {
       handL: hand("leftHand"),
       handR: hand("rightHand"),
     };
+
+    this.skin = (Object.entries(skin) as [BoneKey, Vec3[]][]).flatMap(([bone, points]) =>
+      points.flatMap(([x, y, z]) => {
+        const at = new THREE.Vector3(x, y, z).divideScalar(100);
+        const other = { bone: bone.replace("left", "right") as BoneKey, at: at.clone().setX(-at.x) };
+        return bone.startsWith("left") ? [{ bone, at }, other] : [{ bone, at }];
+      }),
+    );
 
     // Centres and radii of gyration (along x, y, z) of the segments. The trunk's
     // are those of a man with 0.2 m from the chest joint to the neck.
@@ -166,6 +178,7 @@ export const MAN = new Body({
     foot: 0.0137,
   },
   centre: { upperArm: 0.577, forearm: 0.457, thigh: 0.41, shank: 0.446 },
+  skin: MAN_SKIN,
 });
 
 export const WOMAN = new Body({
@@ -198,6 +211,7 @@ export const WOMAN = new Body({
     foot: 0.0129,
   },
   centre: { upperArm: 0.575, forearm: 0.456, thigh: 0.361, shank: 0.442 },
+  skin: WOMAN_SKIN,
 });
 
 export type Rotations = Record<BoneKey, THREE.Quaternion>;

@@ -15,7 +15,7 @@ describe("listTricks: order", () => {
 
   it("groups by category in catalogue order by default", () => {
     const groups = listTricks("category", NO_FILTER);
-    expect(groups.map((g) => g.heading)).toEqual(["キック", "フリップ", "ツイスト", "トランジション"]);
+    expect(groups.map((g) => g.heading)).toEqual(["キック", "フリップ", "ツイスト", "トランジション", "パワームーブ"]);
     expect(groups[0].tricks).toEqual(TRICKS.filter((t) => t.category === "kick"));
   });
 

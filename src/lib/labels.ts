@@ -28,6 +28,7 @@ export const CATEGORY_LABEL: Record<TrickCategory, string> = {
   flip: "フリップ",
   twist: "ツイスト",
   transition: "トランジション",
+  power: "パワームーブ",
 };
 
 export function categoryLabel(c: TrickCategory): string {
