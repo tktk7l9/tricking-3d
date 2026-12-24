@@ -119,12 +119,13 @@ export function angularMomentum(body: Body, frames: Turning[]): THREE.Vector3[] 
   return momenta(frames.map((f) => toQ(f.local.hips)), stepsOf(body, frames)).map((h) => new THREE.Vector3(...h));
 }
 
-function mean(H: V[], moves: Step[]): V {
+/** The momentum that fits all steps best when step k has the share `built[k]` of it. */
+function mean(H: V[], moves: Step[], built: number[] = moves.map(() => 1)): V {
   const out: V = [0, 0, 0];
   let T = 0;
   H.forEach((h, k) => {
-    for (let a = 0; a < 3; a++) out[a] += h[a] * moves[k].dt;
-    T += moves[k].dt;
+    for (let a = 0; a < 3; a++) out[a] += h[a] * moves[k].dt * built[k];
+    T += moves[k].dt * built[k] ** 2;
   });
   return [out[0] / T, out[1] / T, out[2] / T];
 }
@@ -203,6 +204,9 @@ export function pace(body: Body, frames: Turning[], kicks: number[]) {
 const LOYALTY = 0.6;
 /** The same while a kick is out: it has to point where it was aimed. */
 const AIM = 1.8;
+/** How strongly the angular momentum stays with the authored one, in seconds of
+ * flight: poses that need little of it must not talk a flip out of turning over. */
+const RESOLVE = 0.4;
 /** Radians away from the authored orientation at which the pull back has doubled. */
 const FAR = 0.5;
 /** Furthest a frame is turned in one round (radians). */
@@ -211,27 +215,43 @@ const STRIDE = 0.35;
 /** Turns the hips between the first and the last frame (both keep their
  * orientation) so that the angular momentum changes as little as possible.
  * `kicks` says how much of a kick each frame is (0 to 1).
+ *
+ * With `built`, the frames start with the push off the floor: it gives the share
+ * of the final momentum the body has in each step (rising to 1 at the takeoff),
+ * and the first frame may turn too, because the run-up leads into it. Returns
+ * the momentum in the air.
+ *
  * Gauss-Newton on the turn away from the authored orientation of every frame. */
-export function conserve(body: Body, frames: Turning[], kicks: number[]) {
+export function conserve(body: Body, frames: Turning[], kicks: number[], built?: number[]): THREE.Vector3 {
   const n = frames.length - 1;
+  const first = built ? 0 : 1;
+  const share = built ?? Array.from({ length: n }, () => 1);
   const moves = stepsOf(body, frames);
   const authored = frames.map((f) => toQ(f.local.hips));
   let path = authored;
-  const size = length(mean(momenta(authored, moves), moves)) + 0.2;
+  const aim = mean(momenta(authored, moves), moves, share);
+  const size = length(aim) + 0.2;
+  const settled = (H: V[]): V => {
+    const T = moves.reduce((sum, s, k) => sum + s.dt * share[k] ** 2, 0);
+    const m = mean(H, moves, share);
+    return [0, 1, 2].map((a) => (m[a] * T + aim[a] * RESOLVE) / (T + RESOLVE)) as V;
+  };
   // Far from the authored orientation the pull back grows quickly, or a flip
   // could slip round into not turning over at all.
   const loyalty = (k: number, away: V) =>
     (LOYALTY + (AIM - LOYALTY) * kicks[k]) * (1 + (length(away) / FAR) ** 3);
+  const span = (k: number) => ((moves[k - 1]?.dt ?? 0) + moves[k].dt) / 2;
   const cost = (p: Q[]) => {
     const H = momenta(p, moves);
-    const m = mean(H, moves);
-    let sum = 0;
+    const m = settled(H);
+    let sum = (RESOLVE * ((m[0] - aim[0]) ** 2 + (m[1] - aim[1]) ** 2 + (m[2] - aim[2]) ** 2)) / (size * size);
     H.forEach((h, k) => {
-      sum += (moves[k].dt * ((h[0] - m[0]) ** 2 + (h[1] - m[1]) ** 2 + (h[2] - m[2]) ** 2)) / (size * size);
+      const s = share[k];
+      sum += (moves[k].dt * ((h[0] - s * m[0]) ** 2 + (h[1] - s * m[1]) ** 2 + (h[2] - s * m[2]) ** 2)) / (size * size);
     });
-    for (let k = 1; k < n; k++) {
+    for (let k = first; k < n; k++) {
       const away = log(mul(p[k], conj(authored[k])));
-      sum += (loyalty(k, away) * length(away)) ** 2 * ((moves[k - 1].dt + moves[k].dt) / 2);
+      sum += (loyalty(k, away) * length(away)) ** 2 * span(k);
     }
     return sum;
   };
@@ -240,7 +260,7 @@ export function conserve(body: Body, frames: Turning[], kicks: number[]) {
   for (let round = 0; round < 14; round++) {
     const H = momenta(path, moves);
     // Unknowns: a small turn d[k] per inner frame and the constant momentum C.
-    // Each step asks for H + A d[k] + B d[k + 1] = C. Normal equations: block
+    // Each step asks for H + A d[k] + B d[k + 1] = share C. Normal equations: block
     // tridiagonal in d, bordered by C.
     const diag = path.map(() => new Float64Array(9));
     const next = path.map(() => new Float64Array(9));
@@ -268,31 +288,35 @@ export function conserve(body: Body, frames: Turning[], kicks: number[]) {
           diag[k][r * 3 + c] += w * aa;
           diag[k + 1][r * 3 + c] += w * bb;
           next[k][r * 3 + c] += w * ab;
-          right[k][r * 4 + 1 + c] += w * A[c * 3 + r];
-          right[k + 1][r * 4 + 1 + c] += w * B[c * 3 + r];
+          right[k][r * 4 + 1 + c] += w * share[k] * A[c * 3 + r];
+          right[k + 1][r * 4 + 1 + c] += w * share[k] * B[c * 3 + r];
           right[k][r * 4] -= w * A[c * 3 + r] * H[k][c];
           right[k + 1][r * 4] -= w * B[c * 3 + r] * H[k][c];
         }
-        cc[r * 4] += w * H[k][r];
-        cc[r * 4 + 1 + r] += w;
+        cc[r * 4] += w * share[k] * H[k][r];
+        cc[r * 4 + 1 + r] += w * share[k] ** 2;
       }
     }
-    for (let k = 1; k < n; k++) {
+    for (let r = 0; r < 3; r++) {
+      cc[r * 4] += (RESOLVE * aim[r]) / (size * size);
+      cc[r * 4 + 1 + r] += RESOLVE / (size * size);
+    }
+    for (let k = first; k < n; k++) {
       const away = log(mul(path[k], conj(authored[k])));
-      const w = loyalty(k, away) ** 2 * ((moves[k - 1].dt + moves[k].dt) / 2);
+      const w = loyalty(k, away) ** 2 * span(k);
       for (let r = 0; r < 3; r++) {
         diag[k][r * 3 + r] += w;
         right[k][r * 4] -= w * away[r];
       }
     }
-    const d = solveBordered(diag, next, right, cc, n);
+    const d = solveBordered(diag, next, right, cc, first, n);
     const largest = Math.max(...d.map(length));
     // Shorten the step until it helps.
     let step = Math.min(1, STRIDE / largest);
     let tried = path;
     let after = Infinity;
     for (let halving = 0; halving < 5 && after >= best; halving++, step /= 2) {
-      tried = path.map((q, k) => (k === 0 || k === n ? q : mul(exp(d[k][0] * step, d[k][1] * step, d[k][2] * step), q)));
+      tried = path.map((q, k) => (k < first || k === n ? q : mul(exp(d[k][0] * step, d[k][1] * step, d[k][2] * step), q)));
       after = cost(tried);
     }
     if (after >= best) break;
@@ -302,8 +326,9 @@ export function conserve(body: Body, frames: Turning[], kicks: number[]) {
     if (gain < 1e-4 * best) break;
   }
   path.forEach((q, k) => {
-    if (k > 0 && k < n) frames[k].local.hips.set(...q).normalize();
+    if (k >= first && k < n) frames[k].local.hips.set(...q).normalize();
   });
+  return new THREE.Vector3(...settled(momenta(path, moves)));
 }
 
 function worldInertia(q: Q, I: number[]): number[] {
@@ -318,15 +343,22 @@ function worldInertia(q: Q, I: number[]): number[] {
   return [0, 1, 2].flatMap((r) => cols.map((c) => c[r]));
 }
 
-/** Solves the bordered block tridiagonal system of `conserve` for frames 1..n-1. */
-function solveBordered(diag: Float64Array[], next: Float64Array[], right: Float64Array[], cc: Float64Array, n: number): V[] {
+/** Solves the bordered block tridiagonal system of `conserve` for frames first..n-1. */
+function solveBordered(
+  diag: Float64Array[],
+  next: Float64Array[],
+  right: Float64Array[],
+  cc: Float64Array,
+  first: number,
+  n: number,
+): V[] {
   // Forward elimination.
   const D: number[][] = [];
   const R: Float64Array[] = [];
-  for (let k = 1; k < n; k++) {
+  for (let k = first; k < n; k++) {
     const a = diag[k].slice();
     const r = right[k].slice();
-    if (k > 1) {
+    if (k > first) {
       // Rows of frame k: transpose(next[k-1]) d[k-1] + diag d[k] + ...
       const inv = D[k - 1];
       const up = next[k - 1];
@@ -341,7 +373,7 @@ function solveBordered(diag: Float64Array[], next: Float64Array[], right: Float6
   }
   // Back substitution, keeping the dependence on C as three extra columns.
   const X: Float64Array[] = [];
-  for (let k = n - 1; k >= 1; k--) {
+  for (let k = n - 1; k >= first; k--) {
     const r = R[k].slice();
     if (k < n - 1) {
       const g = product(next[k], X[k + 1], 4);
@@ -353,7 +385,7 @@ function solveBordered(diag: Float64Array[], next: Float64Array[], right: Float6
   const M = new Float64Array(9);
   const b = [cc[0], cc[4], cc[8]];
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[i * 3 + j] = cc[i * 4 + 1 + j];
-  for (let k = 1; k < n; k++) {
+  for (let k = first; k < n; k++) {
     for (let i = 0; i < 3; i++) {
       for (let r = 0; r < 3; r++) {
         const w = right[k][r * 4 + 1 + i];

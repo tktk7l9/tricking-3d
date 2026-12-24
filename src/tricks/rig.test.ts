@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import type { BoneKey } from "../character/Character";
 import { MAN, WRIST, applyRotations } from "./body";
-import { Rig, sampleCurve } from "./rig";
+import { PoseTrack, sampleCurve } from "./pose";
+import { Rig } from "./rig";
 import { effectorHeight, effectorPivot, makeFigure, type Figure } from "./testFigure";
 
 function track(clip: THREE.AnimationClip, suffix: string): THREE.KeyframeTrack {
@@ -92,10 +93,10 @@ describe("Rig", () => {
   });
 
   it("keys replace values at the same time and curves hold the first key before it", () => {
-    const rig = new Rig(1).at(0.5, { heading: 10 }).at(0.5, { heading: 90 });
-    expect(rig.value("heading", 0.5)).toBe(90);
-    expect(rig.value("heading", 0)).toBe(90);
-    expect(rig.value("pitch", 0.3)).toBe(0);
+    const track = new PoseTrack().at(0.5, { heading: 10 }).at(0.5, { heading: 90 });
+    expect(track.value("heading", 0.5)).toBe(90);
+    expect(track.value("heading", 0)).toBe(90);
+    expect(track.value("pitch", 0.3)).toBe(0);
   });
 
   it("raises the hips so that a lifted leg never pushes the standing foot through the floor", () => {
@@ -133,43 +134,41 @@ describe("Rig", () => {
     expect(figure.bones.leftHand.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(WRIST, 2);
   });
 
-  it("maps authored moments to clip times: a slow start, a faster run-up and a shorter flight", () => {
+  it("maps authored moments to clip times: the flight gets shorter, the rest runs as authored", () => {
     const rig = new Rig(2).pin("L", 0, 0.25).flight(0.25, 0.75, { travel: [0, 1] }).pin("L", 0.75, 1);
     rig.build("jump", MAN);
-    const [begin, half, takeoff, landing, end] = [0, 0.125, 0.25, 0.75, 1].map((u) => rig.clipTime(u));
+    const [begin, takeoff, landing, end] = [0, 0.25, 0.75, 1].map((u) => rig.clipTime(u));
     expect(begin).toBe(0);
-    // The second half of the run-up takes less time than the first.
-    expect(takeoff - half).toBeLessThan(half - begin);
+    expect(takeoff).toBeCloseTo(0.5, 6);
     // One authored second in the air comes out as what a tricker can reach.
     expect(landing - takeoff).toBeGreaterThan(0.6);
     expect(landing - takeoff).toBeLessThan(0.9);
-    // After the landing, time runs as authored.
     expect(end - landing).toBeCloseTo(0.5, 6);
     expect(rig.clipDuration).toBeGreaterThanOrEqual(end + 0.6);
   });
 
   it("composes hip rotation as heading, tilted spin, pitch, roll and twist", () => {
-    const rig = new Rig(1)
+    const track = new PoseTrack()
       .at(0, { heading: 90, tilt: 0, spin: 0, pitch: 0, roll: 0, twist: 0 })
       .at(1, { heading: 90, tilt: 45, spin: 180, pitch: 10, roll: 5, twist: 20 });
-    const q0 = rig.localRotations(0).hips;
+    const q0 = track.rotations(0).hips;
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q0);
     expect(fwd.x).toBeCloseTo(1, 6);
     expect(fwd.z).toBeCloseTo(0, 6);
     // A 180° spin about an axis tilted 45° forward lays the body horizontal.
-    const q1 = new Rig(1).at(0, { tilt: 45, spin: 180 }).localRotations(0).hips;
+    const q1 = new PoseTrack().at(0, { tilt: 45, spin: 180 }).rotations(0).hips;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q1);
     expect(up.y).toBeCloseTo(0, 6);
     expect(up.z).toBeCloseTo(1, 6);
     // Untilted spin is plain heading; with zero spin, tilt has no effect.
-    const q2 = new Rig(1).at(0, { tilt: 45, spin: 0, pitch: 0 }).localRotations(0).hips;
+    const q2 = new PoseTrack().at(0, { tilt: 45, spin: 0, pitch: 0 }).rotations(0).hips;
     expect(q2.angleTo(new THREE.Quaternion())).toBeCloseTo(0, 6);
-    const q3 = rig.localRotations(1).hips;
+    const q3 = track.rotations(1).hips;
     expect(q3.w).not.toBeCloseTo(1, 3);
   });
 
   it("maps semantic leg and arm channels to the expected bone directions", () => {
-    const rig = new Rig(1).at(0, {
+    const track = new PoseTrack().at(0, {
       "R.az": -90,
       "R.el": 90,
       "R.knee": 90,
@@ -180,7 +179,7 @@ describe("Rig", () => {
       "armR.el": 180,
     });
     const { bones, root } = makeFigure(MAN);
-    applyRotations(bones, rig.localRotations(0));
+    applyRotations(bones, track.rotations(0));
     root.updateMatrixWorld(true);
     const at = (k: BoneKey) => bones[k].getWorldPosition(new THREE.Vector3());
     const direction = (from: BoneKey, to: BoneKey) => at(to).sub(at(from)).normalize().toArray().map((x) => +x.toFixed(6) + 0);

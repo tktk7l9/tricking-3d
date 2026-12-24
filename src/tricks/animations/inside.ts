@@ -1,55 +1,12 @@
-import { Rig } from "../rig";
-import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, legsAbsorb, settle, stepDownBehind, torso } from "./poses";
-
-/* Inside tricks (butterfly, aerial, masterswing families) for a left-twisting
- * tricker. Butterfly tricks take off from the left foot with the right leg
- * swinging first; the cartwheel/aerial travel to the left (+X). */
-
-/** Shared butterfly wind-up: feet wide, wind to the right, swing left and dive
- * chest-down, pushing off the left foot at u=0.42 with the right leg behind. */
-function butterflySetup(r: Rig) {
-  r.start({ ...armsDown, heading: -10, ...legL(0, 25), ...legR(0, -25) });
-  r.pin("L", 0, 0.42);
-  // Wind up with the torso while both feet stay where they are, then lift the
-  // right foot straight up before the body turns on the left foot.
-  r.at(0.18, {
-    heading: -10,
-    ...legL(22, 25, 45, 0, -23),
-    ...legR(22, -25, 45, 0, -23),
-    ...armL(60, 0, 20),
-    ...armR(70, -130, 20),
-    ...torso(25, 0, -35),
-    ...head(10, -30),
-  });
-  // Hold the crouch a moment so both legs move alike while both feet are down.
-  r.at(0.2, { heading: -10, ...legL(22, 25, 45, 0, -23), ...legR(22, -25, 45, 0, -23) });
-  r.at(0.24, { heading: -10, pitch: 0, twist: 0, ...legR(42, -25, 85, 0, -43) });
-  r.at(0.3, {
-    heading: 20,
-    pitch: 30,
-    ...legL(55, 30, 40),
-    ...legR(-15, -25, 40, 0, -20),
-    ...armL(40, 150, 20),
-    ...armR(60, -20, 20),
-    ...torso(35, 0, 20),
-    ...head(-10, 20),
-  });
-  r.at(0.42, {
-    heading: 70,
-    pitch: 75,
-    ...legL(80, 10, 10, 0, 35),
-    ...legR(-25, -30, 10),
-    ...armsWide,
-    ...torso(5, 0, 10),
-    ...head(-30, 20),
-  });
-}
+import { Rig, type Pose } from "../rig";
+import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, settle, stepDownBehind, torso } from "./poses";
+import { butterflyStep, hurdle, scootStep } from "./runups";
 
 /** Butterfly kick: horizontal flat spin, right leg then left leg swing up, land on the right foot. */
 export function buildButterflyKick(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  butterflySetup(r);
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.8, { travel: [0.4, 0.15] });
   r.at(0.52, {
     heading: 170,
@@ -100,7 +57,7 @@ export function buildButterflyKick(): Rig {
 export function buildButterflyKickSwitch(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  butterflySetup(r);
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.8, { travel: [0.4, 0.15] });
   r.at(0.52, { heading: 170, pitch: 80, ...legR(-30, -40, 10), ...legL(-10, 40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   r.at(0.62, { heading: 250, pitch: 75, ...legR(10, -25, 10), ...legL(-30, 35, 10), ...torso(-10, 0, 0) });
@@ -127,8 +84,7 @@ export function buildButterflyKickSwitch(): Rig {
 export function buildButterflyTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.8, { travel: [0.4, 0.15] });
   r.at(0.52, {
     heading: 150,
@@ -176,137 +132,13 @@ export function buildButterflyTwist(): Rig {
   return r;
 }
 
-/** Cartwheel entry shared by the cartwheel, one-handed cartwheel and
- * roundoff: the right foot holds the weight while the left foot lifts and
- * steps out to the side, then the body leans onto the left foot (pinned until
- * the left hand takes over) and the right foot comes up. */
-function cartwheelEntry(r: Rig) {
-  r.pin("R", 0, 0.13);
-  r.at(0.03, { roll: 0, ...legL(20, 40, 40, 0, -20), ...legR(0, -10) });
-  r.at(0.09, { roll: -6, ...legL(40, 80, 35, 0, -5) });
-  r.at(0.13, { roll: -12, ...legL(45, 80, 45), ...legR(0, -10, 0) });
-  r.pin("L", 0.13, 0.3);
-}
-
-/** Left cartwheel, side to side (travels toward +X): left foot, left hand,
- * right hand, right foot, left foot. */
-export function buildCartwheel(): Rig {
-  const D = 1.8;
-  const r = new Rig(D, { hands: true });
-  const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
-  r.start({ ...up, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  r.at(0.14, { roll: -25, ...legL(45, 80, 50), ...legR(0, -10, 5), ...torso(0, 15, 0), ...up });
-  r.at(0.24, { roll: -65, ...legL(60, 85, 60, 0, 20), ...legR(40, -90, 5), ...torso(0, 20, 0), ...up });
-  r.pin("handL", 0.3, 0.48);
-  r.at(0.34, { roll: -110, ...legL(15, 85, 10), ...legR(10, -90, 0), ...torso(0, 10, 0), ...up });
-  r.pin("handR", 0.48, 0.615);
-  r.at(0.5, { roll: -190, ...legL(0, 85, 0), ...legR(0, -85, 0), ...torso(0, 0, 0), ...up });
-  r.at(0.58, { roll: -250, ...legL(10, 85, 0), ...legR(15, -85, 5), ...torso(0, -10, 0), ...up });
-  r.pin("R", 0.615, 0.93);
-  r.at(0.68, { roll: -300, ...legL(20, 80, 10), ...legR(40, -70, 30), ...torso(0, -15, 0), ...up });
-  r.at(0.78, { roll: -340, ...legL(30, 60, 30), ...legR(30, -50, 30), ...torso(0, -10, 0), ...up });
-  // The left foot comes down in the final stance, so neither foot slides once both are down.
-  r.at(0.88, { roll: -358, ...legL(20, 15, 40, 0, -20), ...legR(0, -15), ...torso(0, -4, 0) });
-  r.at(0.93, { roll: -360, ...legL(0, 15), ...legR(0, -15), ...torso(0, 0, 0) });
-  r.pin("L", 0.93, 1);
-  r.at(1, { roll: -360, ...legL(0, 15), ...legR(0, -15), ...torso(0, 0, 0), ...armsWide, ...head(0, 0, 0) });
-  return r;
-}
-
-/** One-Handed Cartwheel: a cartwheel on the hand nearer the floor only (the
- * left, cartwheeling to the left). The legs straddle wide so the right foot
- * reaches the floor soon after the handstand, while the left hand still holds
- * the body up, and the right arm reaches forward, out of the cartwheel's
- * plane, so it never touches the floor. */
-export function buildOneHandedCartwheel(): Rig {
-  const D = 1.8;
-  const r = new Rig(D, { hands: true });
-  const left = armL(165, 90, 5);
-  const free = armR(90, 0, 10);
-  r.start({ ...left, ...armR(165, -90, 5), ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  r.at(0.14, { roll: -25, ...legL(45, 80, 50), ...legR(0, -10, 5), ...torso(0, 15, 0), ...left, ...armR(150, -95, 10) });
-  r.at(0.26, { roll: -65, ...legL(60, 85, 60, 0, 20), ...legR(40, -90, 5), ...torso(0, 20, 0), ...left, ...armR(100, -40, 20) });
-  r.at(0.3, { roll: -90 });
-  r.at(0.34, { roll: -103 });
-  r.pin("handL", 0.3, 0.55);
-  r.at(0.36, { roll: -115, ...legL(30, 85, 10), ...legR(30, -90, 0), ...torso(0, 10, 0), ...armL(170, 90, 0), ...free });
-  r.at(0.45, { roll: -175, ...legL(55, 85, 0), ...legR(75, -85, 0), ...torso(0, 0, 0), ...armL(170, 90, 0), ...free });
-  r.at(0.52, { roll: -205, ...legL(35, 85, 0), ...legR(105, -85, 5), ...torso(0, -15, 0), ...left, ...free });
-  r.pin("R", 0.55, 1);
-  r.at(0.66, { roll: -290, ...legL(25, 80, 10), ...legR(50, -70, 25), ...torso(0, -15, 0), ...armL(150, 90, 10), ...armR(95, -40, 20) });
-  r.at(0.8, { roll: -345, ...legL(20, 50, 20), ...legR(16, -40, 20), ...torso(0, -8, 0), ...armL(140, 90, 10), ...armR(120, -90, 10) });
-  // The left foot comes down in the final stance, so nothing slides once both feet are down.
-  r.at(0.9, { roll: -360, ...legL(10, 35, 15), ...legR(10, -30, 15), ...torso(0, 0, 0) });
-  r.at(1, { roll: -360, ...legL(10, 35, 15), ...legR(10, -30, 15), ...torso(0, 0, 0), ...armsWide, ...head(0, 0, 0) });
-  return r;
-}
-
-/** Roundoff: the cartwheel's entry (left foot, left hand, right hand), but
- * the legs meet over the top while the body turns a quarter on the hands,
- * then it pushes off and both feet land together, facing back the way it
- * came (-X, the cartwheel travels to +X). */
-export function buildRoundoff(): Rig {
-  const D = 1.7;
-  const r = new Rig(D, { hands: true });
-  const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
-  r.start({ ...up, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  r.at(0.14, { roll: -25, ...legL(45, 80, 50), ...legR(0, -10, 5), ...torso(0, 15, 0), ...up });
-  r.at(0.24, { roll: -65, ...legL(60, 85, 60, 0, 20), ...legR(40, -90, 5), ...torso(0, 20, 0), ...up });
-  r.pin("handL", 0.3, 0.46);
-  r.at(0.36, { roll: -115, twist: 0, ...legL(15, 85, 10), ...legR(10, -90, 0), ...torso(0, 10, 0), ...up });
-  r.pin("handR", 0.46, 0.53);
-  // Legs meet over the top while the body turns a quarter on the hands.
-  r.at(0.46, { roll: -175, twist: -25, ...legL(0, 30, 0), ...legR(0, -30, 0), ...torso(0, 0, 0), ...armL(150, 90, 5), ...armR(165, -90, 5) });
-  r.at(0.53, { roll: -212, twist: -90, ...legL(5, 8, 0), ...legR(5, -8, 0), ...torso(0, 0, 0), ...armL(155, 90, 5), ...armR(165, -90, 5) });
-  // Snap down: off the hands the legs whip down while the hips drop, and both
-  // feet land together just in front of the hips with the chest up. The thigh
-  // direction in the cartwheel plane is roll minus hip flexion; holding it
-  // over the last frames lets the feet come straight down instead of skidding.
-  r.flight(0.53, 0.65, { travel: [0.04, 0] });
-  r.at(0.58, { roll: -268, twist: -90, ...legL(50, 0, 30), ...legR(50, 0, 30), ...torso(10, 0, 0), ...up, ...head(10, 0, 0) });
-  r.at(0.62, { roll: -322, twist: -90, ...legL(40, 0, 28), ...legR(40, 0, 28), ...torso(8, 0, 0), ...up, ...head(5, 0, 0) });
-  r.at(0.65, {
-    roll: -342,
-    twist: -90,
-    ...legL(20, 0, 28),
-    ...legR(20, 0, 28),
-    ...torso(5, 0, 0),
-    ...armL(160, 90, 5),
-    ...armR(160, -90, 5),
-    ...head(5, 0, 0),
-  });
-  r.pin("L", 0.65, 1);
-  r.at(0.73, { roll: -357, twist: -90, ...legL(26, 0, 45), ...legR(26, 0, 45), ...torso(5, 0, 0), ...armL(150, 80, 5), ...armR(150, -80, 5) });
-  r.at(0.86, { roll: -360, twist: -90, ...legL(32, 0, 55), ...legR(32, 0, 55), ...torso(10, 0, 0), ...armL(120, 70, 10), ...armR(120, -70, 10), ...head(0, 0, 0) });
-  r.at(1, { roll: -360, twist: -90, ...legsAbsorb, ...armsDown, ...torso(5, 0, 0) });
-  return r;
-}
-
 /** Aerial: no-handed left cartwheel. Takeoff from the left foot, right leg
  * kicks over first and lands first (hyper). */
 export function buildAerial(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   const up = { ...armL(165, 90, 5), ...armR(165, -90, 5) };
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  // Both feet hold still while the weight moves onto the left foot, then the right foot lifts.
-  r.at(0.145, { roll: -12, ...legL(45, 80, 45), ...legR(0, -10, 0) });
-  r.at(0.17, { roll: -15, ...legL(45, 80, 50), ...legR(17, -10, 35, 0, -18), ...torso(10, 10, 0), ...armL(60, 60, 20), ...armR(50, -150, 20) });
-  r.at(0.3, {
-    roll: -55,
-    ...legL(55, 80, 25, 0, 35),
-    ...legR(35, -90, 10),
-    ...torso(0, 15, 0),
-    ...armL(150, 110, 10),
-    ...armR(120, -60, 20),
-    ...head(-10, 0, 20),
-  });
-  // The roll eases through takeoff so the pushing foot leaves the floor cleanly.
-  r.at(0.31, { roll: -57 });
+  hurdle(r, 0.3);
   r.flight(0.3, 0.72, { travel: [0.9, 0] });
   r.at(0.42, { roll: -130, ...legL(10, 85, 10), ...legR(10, -90, 0), ...torso(0, 10, 0), ...up });
   r.at(0.52, { roll: -200, ...legL(0, 85, 0), ...legR(0, -85, 0), ...torso(0, 0, 0), ...up });
@@ -329,21 +161,7 @@ export function buildAerial(): Rig {
 export function buildAerialTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  // Both feet hold still while the weight moves onto the left foot, then the right foot lifts.
-  r.at(0.145, { roll: -12, ...legL(45, 80, 45), ...legR(0, -10, 0) });
-  r.at(0.17, { roll: -15, ...legL(45, 80, 50), ...legR(17, -10, 35, 0, -18), ...torso(10, 10, 0), ...armL(60, 60, 20), ...armR(50, -150, 20) });
-  r.at(0.3, {
-    roll: -55,
-    twist: 0,
-    ...legL(55, 80, 25, 0, 35),
-    ...legR(35, -90, 10),
-    ...torso(0, 15, 0),
-    ...armL(150, 110, 10),
-    ...armR(120, -60, 20),
-    ...head(-10, 0, 20),
-  });
+  hurdle(r, 0.3);
   r.flight(0.3, 0.74, { travel: [0.9, 0] });
   r.at(0.4, { roll: -125, twist: 30, ...legL(10, 50, 10), ...legR(10, -50, 0), ...torso(0, 5, 0), ...armsTight, ...head(-10, 20, 0) });
   r.at(0.48, { roll: -185, twist: 150, ...legL(0, 8, 0), ...legR(0, -8, 0), ...torso(0, 0, 0), ...armsTight, ...head(-10, 20, 0) });
@@ -362,19 +180,18 @@ export function buildAerialTwist(): Rig {
 /** Scoot timing (normalized): the body tips forward from `dive` to `hand`, the
  * left hand takes the weight from the right foot at `push`, and the left foot lands at `land`. */
 const SCOOT = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.515 };
+/** The scoots begin with the right foot planted, the left leg up and the body on its way down. */
+const crouching: Pose = { heading: 8, pitch: 13, ...legL(55, 13, 72), ...legR(30, -10, 40), ...torso(12, 0, 0), ...armL(45, 55, 10), ...armR(30, -95, 15) };
 
 /** Scoot: crouch on the right leg, drop onto the left hand, push off the
  * right foot and swing the right leg around while turning 180° over the hand,
  * then land on the left foot with the right leg behind. Each pin starts when
  * that hand or foot actually reaches the floor, so nothing slides. */
 export function buildScoot(): Rig {
-  const D = 1.6;
+  const D = 2;
   const r = new Rig(D, { hands: true });
-  r.start({ ...armsDown, ...legL(10, 10), ...legR(-10, -10) });
-  r.pin("R", 0, SCOOT.push);
-  // The left foot lifts straight up before the right leg starts to bend.
-  r.at(0.03, { heading: 0, pitch: 0, ...legL(31.6, 10, 41.7, 0, -20), ...legR(-10, -10) });
-  r.at(0.07, { ...legL(45, 12, 60), ...legR(15, -10, 20) });
+  r.stepIn(0.12, crouching, scootStep, SCOOT.hand, 0.74);
+  r.pin("R", 0.12, SCOOT.push);
   r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
   r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
   r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
@@ -394,28 +211,32 @@ export function buildScoot(): Rig {
   return r;
 }
 
-
-/** When the masterscoot's hands go down, its right foot leaves and its left foot lands (normalized time). */
-const MASTER = { push: 0.375, second: 0.485, land: 0.58 };
+/** When the masterscoot's left hand goes down as its right foot leaves, comes
+ * off again, the right hand has the weight and the left foot lands (normalized time). */
+const MASTER = { push: 0.375, off: 0.47, second: 0.485, land: 0.58 };
 
 /** Masterscoot: from the hyper landing (right foot down, left leg in front)
  * the left leg swings back, the left hand and then the right hand go down and
  * the body passes more inverted than in the scoot, like a cartwheel, before the
  * left foot lands with the right leg behind. */
 export function buildMasterscoot(): Rig {
-  const D = 1.8;
+  const D = 2.2;
   const r = new Rig(D, { hands: true });
-  r.start({ ...armsDown, ...legR(5, -5, 10), ...legL(40, 10, 60), ...torso(5, 0, 0) });
-  r.pin("R", 0, MASTER.push);
-  r.at(0.08, { ...legL(10, 15, 75) });
-  r.at(0.16, { heading: 10, pitch: 10, ...legL(-30, 20, 40), ...legR(30, -5, 40), ...torso(20, 0, 0), ...armL(60, 60, 20), ...armR(60, -120, 20) });
+  r.stepIn(
+    0.18,
+    { heading: 13, pitch: 14, ...legL(-30, 20, 40), ...legR(33, -5, 43), ...torso(20, 0, 0), ...armL(72, 52, 18), ...armR(63, -116, 20) },
+    scootStep,
+    0.4,
+    0.5,
+  );
+  r.pin("R", 0.18, MASTER.push);
   r.at(0.3, { heading: 35, pitch: 45, ...legL(-30, 20, 20), ...legR(50, -10, 65), ...torso(20, 0, 0), ...armL(150, 0, 5), ...armR(80, -90, 20), ...head(-20, 20) });
   r.at(0.4, { heading: 75, pitch: 80, ...legL(-40, 25, 15), ...legR(70, -15, 95, 0, 30), ...torso(15, 0, 0), ...armL(85, 0, 0), ...armR(40, -90, 20), ...head(-25, 30) });
-  r.pin("handL", MASTER.push, MASTER.second);
+  r.pin("handL", MASTER.push, MASTER.off);
   r.at(0.46, { heading: 105, pitch: 95, ...legL(-30, 28, 10), ...legR(30, -25, 40, 0, 30), ...torso(5, 0, 0), ...armL(100, 0, 0), ...armR(125, -10, 5), ...head(-30, 20) });
   r.pin("handR", MASTER.second, MASTER.land);
-  r.at(0.52, { heading: 135, pitch: 110, ...legL(-20, 30, 10), ...legR(-25, -35, 10), ...torso(0, 0, 10), ...armL(115, 0, 0), ...armR(118, -10, 0), ...head(-30, 20) });
-  r.at(0.57, { heading: 160, pitch: 92, ...legL(40, 25, 30), ...legR(-30, -35, 10), ...torso(0, 0, 10), ...armL(95, 0, 0), ...armR(98, -10, 0), ...head(-25, 10) });
+  r.at(0.52, { heading: 135, pitch: 110, ...legL(-20, 30, 10), ...legR(-25, -35, 10), ...torso(0, 0, 10), ...armL(100, 10, 55), ...armR(118, -10, 0), ...head(-30, 20) });
+  r.at(0.57, { heading: 160, pitch: 92, ...legL(40, 25, 30), ...legR(-30, -35, 10), ...torso(0, 0, 10), ...armL(90, 10, 40), ...armR(98, -10, 0), ...head(-25, 10) });
   r.at(0.62, { heading: 185, pitch: 62, ...legL(58, 15, 30), ...legR(-35, -30, 20), ...torso(10, 0, 0), ...armL(115, 30, 10), ...armR(125, -30, 10), ...head(-15, 0) });
   r.at(0.68, { heading: 198, pitch: 38, ...legL(45, 12, 35), ...legR(-35, -28, 22), ...torso(12, 0, 0), ...armL(100, 60, 20), ...armR(105, -60, 20), ...head(-10, 0) });
   r.pin("L", MASTER.land, 1);
@@ -431,13 +252,10 @@ const SCOOT_HYPER = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.533 };
  * foot, but the right leg swings round and lands first (hyper) while the left
  * leg stays tucked up in front. */
 export function buildScootHyper(): Rig {
-  const D = 1.6;
+  const D = 2;
   const r = new Rig(D, { hands: true });
-  r.start({ ...armsDown, ...legL(10, 10), ...legR(-10, -10) });
-  r.pin("R", 0, SCOOT_HYPER.push);
-  // The left foot lifts straight up before the right leg starts to bend.
-  r.at(0.03, { heading: 0, pitch: 0, ...legL(31.6, 10, 41.7, 0, -20), ...legR(-10, -10) });
-  r.at(0.07, { ...legL(45, 12, 60), ...legR(15, -10, 20) });
+  r.stepIn(0.12, crouching, scootStep, SCOOT_HYPER.hand, 0.74);
+  r.pin("R", 0.12, SCOOT_HYPER.push);
   r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
   r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
   r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
@@ -445,7 +263,7 @@ export function buildScootHyper(): Rig {
   const still = { heading: 88, ...legR(55, -22, 80, 0, 35), ...torso(58, 0, 18), ...armL(175, 42, 0) };
   r.at(SCOOT_HYPER.dive, { ...still, pitch: 71, ...legL(100, 27, 145) });
   r.at(SCOOT_HYPER.hand, { ...still, pitch: 76 });
-  r.pin("handL", SCOOT_HYPER.push, SCOOT_HYPER.land);
+  r.pin("handL", SCOOT_HYPER.push, SCOOT_HYPER.land + 0.012);
   // Over the hand the left leg reaches back and up out of the way while the
   // right leg, after its push, swings in under the body and lands first.
   r.at(0.5, { heading: 130, pitch: 76, ...legL(0, 30, 90), ...legR(-10, -30, 20), ...torso(55, 0, 15), ...armL(175, 45, 0), ...armR(70, -110, 25), ...head(-30, 20) });
@@ -463,8 +281,7 @@ export function buildScootHyper(): Rig {
 export function buildButterflyTwistRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 215, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -484,8 +301,7 @@ export function buildButterflyTwistRound(): Rig {
 export function buildButterflyTwistHyper(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.8, { travel: [0.4, 0.15] });
   r.at(0.52, { heading: 150, pitch: 85, twist: 90, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.62, { heading: 215, pitch: 85, twist: 200, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -504,8 +320,7 @@ export function buildButterflyTwistHyper(): Rig {
 export function buildButterflyTwistSwipe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.85, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 215, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -527,8 +342,7 @@ export function buildButterflyTwistSwipe(): Rig {
 export function buildButterflyTwistAxe(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 215, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -548,8 +362,7 @@ export function buildButterflyTwistAxe(): Rig {
 export function buildDoubleButterflyTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 140, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 330, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -570,8 +383,7 @@ export function buildDoubleButterflyTwist(): Rig {
 export function buildButterflyTwistDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 215, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -593,7 +405,7 @@ export function buildButterflyTwistDoubleleg(): Rig {
 export function buildButterflyKickScissor(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  butterflySetup(r);
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.8, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 160, pitch: 80, ...legR(-30, -40, 10), ...legL(-10, 40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   // The scissor: the right leg semi-piked under the chest, the right hand on its shin.
@@ -617,8 +429,7 @@ export function buildButterflyKickScissor(): Rig {
 export function buildButterflyTwistHawkeye(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 215, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...head(-20, 30) });
@@ -638,8 +449,7 @@ export function buildButterflyTwistHawkeye(): Rig {
 export function buildDoubleButterflyTwistHyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 140, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 330, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -659,8 +469,7 @@ export function buildDoubleButterflyTwistHyper(): Rig {
 export function buildTripleButterflyTwist(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.86, { travel: [0.4, 0.15] });
   r.at(0.49, { heading: 140, pitch: 85, twist: 150, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.56, { heading: 185, pitch: 85, twist: 360, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -682,8 +491,7 @@ export function buildTripleButterflyTwist(): Rig {
 export function buildButterflyTwistHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -705,8 +513,7 @@ export function buildButterflyTwistHyperhook(): Rig {
 export function buildButterflyTwistDoubleRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.85, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 110, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.57, { heading: 210, pitch: 85, twist: 250, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -729,8 +536,7 @@ export function buildButterflyTwistDoubleRound(): Rig {
 export function buildDoubleButterflyTwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.86, { travel: [0.4, 0.15] });
   r.at(0.49, { heading: 140, pitch: 85, twist: 150, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.56, { heading: 185, pitch: 85, twist: 360, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -752,8 +558,7 @@ export function buildDoubleButterflyTwistRound(): Rig {
 export function buildButterflyTwistShuriken(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  butterflySetup(r);
-  r.at(0.42, { twist: 0 });
+  butterflyStep(r, 0.42);
   r.flight(0.42, 0.84, { travel: [0.4, 0.15] });
   r.at(0.5, { heading: 150, pitch: 85, twist: 100, ...legR(-12, -8, 5), ...legL(-12, 8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-20, 30) });
   r.at(0.58, { heading: 205, pitch: 85, twist: 230, ...legR(-10, -5, 5), ...legL(-10, 5, 5), ...armsTight, ...head(-20, 30) });
@@ -777,12 +582,7 @@ export function buildButterflyTwistShuriken(): Rig {
 export function buildDoubleAerialTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  // Both feet hold still while the weight moves onto the left foot, then the right foot lifts.
-  r.at(0.145, { roll: -12, ...legL(45, 80, 45), ...legR(0, -10, 0) });
-  r.at(0.17, { roll: -15, ...legL(45, 80, 50), ...legR(17, -10, 35, 0, -18), ...torso(10, 10, 0), ...armL(60, 60, 20), ...armR(50, -150, 20) });
-  r.at(0.3, { roll: -55, twist: 0, ...legL(55, 80, 25, 0, 35), ...legR(35, -90, 10), ...torso(0, 15, 0), ...armL(150, 110, 10), ...armR(120, -60, 20), ...head(-10, 0, 20) });
+  hurdle(r, 0.3);
   r.flight(0.3, 0.76, { travel: [0.9, 0] });
   r.at(0.39, { roll: -120, twist: 60, ...legL(10, 50, 10), ...legR(10, -50, 0), ...torso(0, 5, 0), ...armsTight, ...head(-10, 20, 0) });
   r.at(0.46, { roll: -170, twist: 250, ...legL(0, 8, 0), ...legR(0, -8, 0), ...torso(0, 0, 0), ...armsTight, ...head(-10, 20, 0) });
@@ -804,12 +604,7 @@ export function buildDoubleAerialTwist(): Rig {
 export function buildTripleAerialTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -10), ...head(0, 0, 10) });
-  cartwheelEntry(r);
-  // Both feet hold still while the weight moves onto the left foot, then the right foot lifts.
-  r.at(0.145, { roll: -12, ...legL(45, 80, 45), ...legR(0, -10, 0) });
-  r.at(0.17, { roll: -15, ...legL(45, 80, 50), ...legR(17, -10, 35, 0, -18), ...torso(10, 10, 0), ...armL(60, 60, 20), ...armR(50, -150, 20) });
-  r.at(0.3, { roll: -55, twist: 0, ...legL(55, 80, 25, 0, 35), ...legR(35, -90, 10), ...torso(0, 15, 0), ...armL(150, 110, 10), ...armR(120, -60, 20), ...head(-10, 0, 20) });
+  hurdle(r, 0.3);
   r.flight(0.3, 0.78, { travel: [0.9, 0] });
   const tight = { ...legL(0, 8, 0), ...legR(0, -8, 0), ...torso(0, 0, 0), ...armsTight, ...head(-10, 20, 0) };
   r.at(0.38, { roll: -115, twist: 80, ...legL(10, 50, 10), ...legR(10, -50, 0), ...torso(0, 5, 0), ...armsTight, ...head(-10, 20, 0) });

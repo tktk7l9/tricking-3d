@@ -38,7 +38,9 @@ describe("trickForSpin", () => {
     const mirrored = trickForSpin(trick, "right");
     expect([mirrored.takeoff, mirrored.landing]).toEqual(["right", "right"]);
     expect(mirrored.keypoints.map((kp) => kp.t)).toEqual(trick.keypoints.map((kp) => kp.t));
-    expect(mirrored.keypoints[2].label).toBe("右足踏切・胸を床へ");
+    const labels = mirrored.keypoints.map((kp) => kp.label);
+    expect(labels).toContain("右へ回り込む助走");
+    expect(labels).toContain("右足踏切・胸を床へ");
     expect({ ...mirrored, takeoff: "", landing: "", description: "", keypoints: [] }).toEqual({
       ...trick,
       takeoff: "",

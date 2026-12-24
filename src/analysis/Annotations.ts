@@ -19,12 +19,11 @@ import {
 type AnnotationItem = {
   t: number;
   label: string;
-  /** where the label belongs: above the hips at its keypoint time */
+  /** where the label belongs: over the figure at its keypoint time, clear of the face */
   anchor: THREE.Vector3;
   sprite: THREE.Sprite;
-  /** the label text on one line, and on two lines when it is long (null otherwise) */
+  /** the label text, on two lines when it is long */
   texture: THREE.CanvasTexture;
-  wrapped: THREE.CanvasTexture | null;
   /** numbered marker that stands in for the label when the view is crowded */
   marker: THREE.Sprite;
   /** layout cells from the previous frame (keep the layout steady) */
@@ -118,7 +117,7 @@ export class Annotations {
   setTrick(trick: TrickMeta) {
     // remove old
     for (const item of this.items) {
-      for (const tex of [item.texture, item.wrapped, item.marker.material.map]) tex?.dispose();
+      for (const tex of [item.texture, item.marker.material.map]) tex?.dispose();
       for (const s of [item.sprite, item.marker]) {
         this.group.remove(s);
         s.material.dispose();
@@ -137,10 +136,10 @@ export class Annotations {
       player.setTime(t);
       const pos = new THREE.Vector3();
       this.character.bones.hips.getWorldPosition(pos);
-      pos.y += 0.7;
+      const head = this.character.bones.head.getWorldPosition(new THREE.Vector3());
+      pos.y = Math.max(pos.y + 0.7, head.y + 0.35);
 
-      const texture = makeLabelTexture(kp.label, false)!;
-      const wrapped = makeLabelTexture(kp.label, true);
+      const texture = makeLabelTexture(kp.label);
       const sprite = makeLabelSprite(texture);
       sprite.position.copy(pos);
       sprite.userData.t = t;
@@ -156,7 +155,6 @@ export class Annotations {
         anchor: pos.clone(),
         sprite,
         texture,
-        wrapped,
         marker,
         cell: 0,
         markerCell: 0,
@@ -225,12 +223,10 @@ export class Annotations {
     const at = focus >= 0 && visible(focus) && depthOf(focus) > cam.near ? pxPerMetre(depthOf(focus)) : scale;
     const grow = growTo(crowded ? MIN_CROWDED_LABEL_PX : MIN_LABEL_PX, at);
     const size = sizeFor(grow, at);
-    // The label left in a crowded view is drawn larger, a long one on two lines, so it stays legible.
+    // The label left in a crowded view is drawn larger, so it stays legible.
     for (const item of this.items) {
       const s = (item.active || crowded ? ACTIVE_W : IDLE_W) * grow;
       item.sprite.scale.set(s, s * ASPECT, 1);
-      const map = crowded && item.wrapped ? item.wrapped : item.texture;
-      if (item.sprite.material.map !== map) item.sprite.material.map = map;
     }
     // A crowded view also keeps the label and markers off the figure, the
     // thing being studied, whenever there is room nearby (SHIG 20), and pulls
@@ -332,11 +328,8 @@ export class Annotations {
   }
 }
 
-/**
- * Label pill with its text: on one line, shrunk to fit if needed, or (`wrap`)
- * on two lines, which only pays off for long text; null when it does not.
- */
-function makeLabelTexture(text: string, wrap: boolean): THREE.CanvasTexture | null {
+/** Label pill with its text, shrunk to fit: on one line, or on two where that keeps a long text larger. */
+function makeLabelTexture(text: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 160;
@@ -353,9 +346,10 @@ function makeLabelTexture(text: string, wrap: boolean): THREE.CanvasTexture | nu
     }
     return size;
   };
-  const lines = wrap ? splitLabel(text) : [text];
-  const size = fit(lines, wrap ? 50 : 56);
-  if (wrap && (lines[1] === "" || size <= fit([text], 56) + 4)) return null;
+  const one = fit([text], 56);
+  const halves = splitLabel(text);
+  const two = halves[1] === "" ? 0 : fit(halves, 50);
+  const [lines, size] = two > one + 4 ? [halves, two] : [[text], one];
   // background pill
   ctx.fillStyle = "rgba(20, 28, 38, 0.85)";
   roundRect(ctx, 8, 24, canvas.width - 16, canvas.height - 48, 28);

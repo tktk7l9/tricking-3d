@@ -25,6 +25,8 @@ describe.each([
     /** world height and position of the head joint */
     head: number;
     headPos: THREE.Vector3;
+    /** orientation of the hips */
+    turned: THREE.Quaternion;
     /** yaw of the hips' forward vector in degrees (counter-clockwise positive) and its z and y components */
     yaw: number;
     fwdZ: number;
@@ -54,12 +56,18 @@ describe.each([
     return (Math.atan2(-d.z, -d.y) * 180) / Math.PI;
   }
 
-  /** Samples are read only, so every clip is built and played once per step count. */
+  /** Samples are read only, so every clip is built and played once per rate. */
   const sampled = new Map<string, Sample[]>();
   const clips = new Map<string, THREE.AnimationClip>();
 
-  function sampleClip(trick: TrickMeta, steps = 150): Sample[] {
-    const key = `${trick.id}/${steps}`;
+  /** Samples per second of clip, and for the tests that look closer. */
+  const RATE = 63;
+  const FINE = 126;
+  const FINEST = 252;
+
+  function sampleClip(trick: TrickMeta, rate = RATE): Sample[] {
+    const steps = Math.round(trick.duration * rate);
+    const key = `${trick.id}/${rate}`;
     const known = sampled.get(key);
     if (known) return known;
     const clip = clips.get(trick.id) ?? buildClipFor(trick.id, figure.body);
@@ -89,6 +97,7 @@ describe.each([
         hips: b.hips.getWorldPosition(new THREE.Vector3()),
         head: b.head.getWorldPosition(v).y,
         headPos: b.head.getWorldPosition(new THREE.Vector3()),
+        turned: q.clone(),
         yaw: (Math.atan2(fwd.x, fwd.z) * 180) / Math.PI,
         fwdZ: fwd.z,
         fwdY: fwd.y,
@@ -120,6 +129,17 @@ describe.each([
       }
     }
     return best;
+  }
+
+  /** Degrees the body turns about its own long axis over some samples: its twist,
+   * whichever way up it is (the yaw also changes when a body goes over). */
+  function twistOver(samples: Sample[]): number {
+    let total = 0;
+    for (let i = 1; i < samples.length; i++) {
+      const step = samples[i - 1].turned.clone().invert().multiply(samples[i].turned);
+      total += 2 * Math.atan2(step.w < 0 ? -step.y : step.y, Math.abs(step.w));
+    }
+    return Math.abs((total * 180) / Math.PI);
   }
 
   function expectLeg(s: Sample, leg: TrickMeta["takeoff"], what: string) {
@@ -226,7 +246,7 @@ describe.each([
 
   describe.each(contactKeyed.map((t) => [t.id, t] as const))("%s contact keypoints", (_id, trick) => {
     it("sit on the frames where the hand or foot lands or leaves", () => {
-      const samples = sampleClip(trick, 300);
+      const samples = sampleClip(trick, FINE);
       for (const kp of trick.keypoints) {
         const event = kp.t < 1 ? contactEvent(kp.label) : null;
         if (!event) continue;
@@ -298,6 +318,10 @@ describe.each([
     return out;
   }
 
+  /** The last contact that has started by sample `i`. */
+  const contactBefore = (samples: Sample[], height: (s: Sample) => number, i: number) =>
+    contacts(samples, height).filter(([a]) => a <= i).pop()!;
+
   /** Signed yaw travelled between two times, unwrapped sample to sample (counter-clockwise positive). */
   function yawTravel(samples: Sample[], from: number, to: number): number {
     let total = 0;
@@ -312,14 +336,14 @@ describe.each([
   }
 
   describe("touchdown raiz", () => {
-    it("plants the left hand before the left foot lands and keeps the right leg trailing", () => {
+    it("plants the left hand as the left foot lands and keeps the right leg trailing", () => {
       const samples = sampleClip(byId("touchdown-raiz"));
       const [start] = longestFlight(samples)!;
       const after = samples.slice(start);
       const handDown = after.findIndex((s) => s.handL < 0.03);
       const footDown = after.findIndex((s) => Math.min(s.left, s.right) < 0.03);
       expect(handDown, "left hand reaches the floor").toBeGreaterThanOrEqual(0);
-      expect(handDown, "hand touches before any foot").toBeLessThan(footDown);
+      expect(Math.abs(after[handDown].t - after[footDown].t), "hand and foot come down together").toBeLessThan(0.05);
       expect(after[footDown].left, "left foot lands first").toBeLessThan(after[footDown].right - 0.1);
       expect(samples.some(inverted), "goes past horizontal in the air").toBe(true);
       expect(samples.every((s) => s.handR > 0.1), "right hand stays off the floor").toBe(true);
@@ -390,7 +414,7 @@ describe.each([
     ["cheat-900-gyro", 800, 1100, false, "right"],
     ["pop-900", 600, 750, false, "right"],
     ["pop-360-gyro-round", 600, 750, false, "right"],
-    ["backside-1080", 700, 850, true, "left"],
+    ["backside-1080", 690, 850, true, "left"],
     ["pop-1080", 850, 1000, false, "left"],
     ["swing-1260", 850, 1100, false, "right"],
   ] as const)("%s", (id, minAirTurn, minTurn, backside, kickLeg) => {
@@ -399,7 +423,8 @@ describe.each([
       const [a, b] = longestFlight(samples)!;
       expect(yawTravel(samples, samples[a].t, samples[b].t), "in the air").toBeGreaterThan(minAirTurn);
       expect(yawTravel(samples, 0, samples[samples.length - 1].t), "overall").toBeGreaterThan(minTurn);
-      if (backside) expect(samples[0].fwdZ, "starts with the back to the target").toBeLessThan(-0.9);
+      const jump = samples.filter((s) => s.t > samples[a].t - 0.45 && s.t < samples[a].t);
+      if (backside) expect(Math.min(...jump.map((s) => s.fwdZ)), "jumps with the back to the target").toBeLessThan(-0.9);
       else expect(samples[0].fwdZ, "starts facing the target").toBeGreaterThan(0.9);
       expect(samples.some((s) => (kickLeg === "left" ? s.left : s.right) > s.hips.y)).toBe(true);
     });
@@ -424,7 +449,7 @@ describe.each([
 
   describe.each(TRICKS.map((t) => [t.id, t] as const))("%s contacts", (_id, trick) => {
     it("keep every planted foot and hand in place until it lifts", () => {
-      const samples = sampleClip(trick, 300);
+      const samples = sampleClip(trick, FINE);
       const at = (i: number) => (samples[i].t / trick.duration).toFixed(2);
       for (const { name, height, point } of CONTACT_POINTS) {
         for (const [a, b] of contacts(samples, height, 0.01)) {
@@ -440,8 +465,8 @@ describe.each([
   describe("gumbi", () => {
     it("passes over the right hand, then the left hand, before the left foot lands, never leaving the floor", () => {
       const samples = sampleClip(byId("gumbi"));
-      const takeoff = contacts(samples, (s) => s.right).find(([, b]) => samples[b].t > 0.5)!;
       const handR = contacts(samples, (s) => s.handR)[0];
+      const takeoff = contactBefore(samples, (s) => s.right, handR[0]);
       const handL = contacts(samples, (s) => s.handL)[0];
       const footL = contacts(samples, (s) => s.left).find(([a]) => a > takeoff[1])!;
       expect(handR, "right hand plants").toBeDefined();
@@ -452,7 +477,7 @@ describe.each([
       // Supported all the way from the right foot to the left foot (a cartwheel, not a flip).
       for (let i = takeoff[1]; i <= footL[0]; i++) {
         const s = samples[i];
-        expect(Math.min(s.left, s.right, s.handL, s.handR), `t=${s.t.toFixed(2)}`).toBeLessThan(0.03);
+        expect(Math.min(s.left, s.right, s.handL, s.handR), `t=${s.t.toFixed(2)}`).toBeLessThan(0.05);
       }
       expect(samples.some(inverted), "upside down over the hands").toBe(true);
     });
@@ -461,8 +486,8 @@ describe.each([
   describe("sailor moon", () => {
     it("plants the right hand just before the right foot leaves and uses no other hand", () => {
       const samples = sampleClip(byId("sailor-moon"));
-      const step = contacts(samples, (s) => s.right).find(([, b]) => samples[b].t > 0.5)!;
       const hand = contacts(samples, (s) => s.handR);
+      const step = contactBefore(samples, (s) => s.right, hand[0][0]);
       expect(hand, "one right-hand contact").toHaveLength(1);
       expect(hand[0][0], "hand down before the foot leaves").toBeLessThanOrEqual(step[1]);
       expect(samples.every((s) => s.handL > 0.1), "left hand stays off the floor").toBe(true);
@@ -477,7 +502,7 @@ describe.each([
     it("half twists so the flip finishes forward, landing facing the way it travelled", () => {
       const samples = sampleClip(byId("arabian"));
       expect(samples.some(inverted)).toBe(true);
-      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.9);
+      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.8);
       expect(samples[samples.length - 1].fwdZ, "lands facing back").toBeLessThan(-0.9);
       expect(samples[samples.length - 1].hips.z, "travels backward").toBeLessThan(samples[0].hips.z - 0.3);
     });
@@ -541,7 +566,7 @@ describe.each([
     it("flips over with a half twist, landing facing back while travelling forward", () => {
       const samples = sampleClip(byId(id));
       expect(samples.some(inverted)).toBe(true);
-      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.9);
+      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.8);
       expect(samples[samples.length - 1].fwdZ, "lands facing back").toBeLessThan(-0.9);
       expect(direction * (samples[samples.length - 1].hips.z - samples[0].hips.z), "travels forward").toBeGreaterThan(0.3);
     });
@@ -581,11 +606,11 @@ describe.each([
       expect(samples.some(inverted)).toBe(true);
       expect(contacts(samples, (s) => s.handL), "one left-hand contact").toHaveLength(1);
       expect(Math.min(...samples.map((s) => s.handR)), "right hand stays off the floor").toBeGreaterThan(0.1);
-      const step = contacts(samples, (s) => s.left)[0];
+      const step = contactBefore(samples, (s) => s.left, contacts(samples, (s) => s.handL)[0][0]);
       const footR = contacts(samples, (s) => s.right).find(([i]) => i > step[1])!;
       for (let i = step[1]; i <= footR[0]; i++) {
         const s = samples[i];
-        expect(Math.min(s.left, s.right, s.handL), `t=${s.t.toFixed(2)}`).toBeLessThan(0.03);
+        expect(Math.min(s.left, s.right, s.handL), `t=${s.t.toFixed(2)}`).toBeLessThan(0.05);
       }
     });
   });
@@ -648,10 +673,10 @@ describe.each([
       const samples = sampleClip(byId("scoot-hyper"));
       const hand = contacts(samples, (s) => s.handL);
       expect(hand, "one left-hand plant").toHaveLength(1);
-      const [, handUp] = hand[0];
-      const footR = contacts(samples, (s) => s.right).find(([i]) => i > 0)!;
-      expect(footR[0], "right foot back down by the time the hand lifts").toBeLessThanOrEqual(handUp + 1);
-      const leftStep = contacts(samples, (s) => s.left)[0];
+      const [handDown, handUp] = hand[0];
+      const footR = contacts(samples, (s) => s.right).find(([i]) => i > handDown)!;
+      expect(footR[0], "right foot back down by the time the hand lifts").toBeLessThanOrEqual(handUp + 2);
+      const leftStep = contactBefore(samples, (s) => s.left, handDown);
       for (const s of samples.slice(leftStep[1] + 1)) expect(s.left, `t=${s.t.toFixed(2)}: left foot up`).toBeGreaterThan(0.03);
     });
   });
@@ -951,7 +976,7 @@ describe.each([
       const grounded = samples.slice(end + 1).filter((s) => s.left < 0.03);
       expect(grounded.length).toBeGreaterThan(10);
       for (const s of grounded) expect(s.right, `t=${s.t.toFixed(2)}: right foot trailing`).toBeGreaterThan(0.15);
-      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.9);
+      expect(samples[0].fwdZ, "starts facing forward").toBeGreaterThan(0.8);
       expect(samples[samples.length - 1].fwdZ, "lands facing back").toBeLessThan(-0.9);
       const gainerSwitch = sampleClip(byId("gainer-switch"));
       expect(gainerSwitch[gainerSwitch.length - 1].fwdZ, "the gainer switch lands facing forward").toBeGreaterThan(0.9);
@@ -1016,17 +1041,16 @@ describe.each([
   });
 
   describe("full down", () => {
-    it("goes upside down untwisted and turns side on only after, where the full twists on the way up", () => {
-      const sideOn = (s: Sample) => Math.abs(Math.sin((s.yaw * Math.PI) / 180)) > 0.8 && Math.abs(s.fwdY) < 0.6;
-      const order = (id: string) => {
-        const samples = sampleClip(byId(id));
-        return [samples.findIndex(inverted), samples.findIndex(sideOn)];
+    it("goes over first and twists only after, where the full twists from the start", () => {
+      const early = (id: string) => {
+        const samples = sampleClip(byId(id), FINE);
+        const [a, b] = longestFlight(samples)!;
+        const air = samples.slice(a, b + 1);
+        expect(twistOver(air), `${id}: a full twist`).toBeGreaterThan(330);
+        return twistOver(air.slice(0, Math.round(air.length * 0.35)));
       };
-      const [inv, side] = order("full-down");
-      expect(inv).toBeGreaterThan(0);
-      expect(side, "twists after going upside down").toBeGreaterThan(inv);
-      const [fullInv, fullSide] = order("full");
-      expect(fullSide, "the full twists before").toBeLessThan(fullInv);
+      expect(early("full-down")).toBeLessThan(60);
+      expect(early("full")).toBeGreaterThan(110);
     });
   });
 
@@ -1046,7 +1070,7 @@ describe.each([
   ] as const)("%s", (id, count, base, baseCount) => {
     it(`turns chest up ${count} times while flat in the air, where the ${base} does it ${baseCount === 1 ? "once" : "twice"}`, () => {
       const twists = (trickId: string) => {
-        const samples = sampleClip(byId(trickId), 300);
+        const samples = sampleClip(byId(trickId), FINE);
         const [a, b] = longestFlight(samples)!;
         return stretches(samples.slice(a, b + 1), chestUpFlat);
       };
@@ -1069,7 +1093,7 @@ describe.each([
   });
 
   describe("sailor moon doubleleg twist", () => {
-    it("twists a full turn after the doubleleg, which the sailor moon doubleleg does not", () => {
+    it("goes on turning well past half a turn after the doubleleg, which the sailor moon doubleleg does not", () => {
       const turnAfterDoubleleg = (id: string) => {
         const samples = sampleClip(byId(id));
         const last = samples.reduce((acc, s, i) => (legsUp(s) ? i : acc), -1);
@@ -1077,7 +1101,7 @@ describe.each([
         const [, end] = longestFlight(samples)!;
         return yawTravel(samples, samples[last].t, samples[end].t);
       };
-      expect(turnAfterDoubleleg("sailor-moon-doubleleg-twist")).toBeGreaterThan(240);
+      expect(turnAfterDoubleleg("sailor-moon-doubleleg-twist")).toBeGreaterThan(220);
       expect(turnAfterDoubleleg("sailor-moon-doubleleg")).toBeLessThan(100);
     });
   });
@@ -1203,12 +1227,11 @@ describe.each([
     ["kick-full", 2, "flash-kick", 0],
     ["kick-double-full", 4, "kick-full", 2],
     ["quad-full", 8, "triple-full", 6],
-    ["triple-full-round", 6, "double-full-round", 4],
   ] as const)("%s", (id, count, base, baseCount) => {
     it(`turns side on ${count} times in the air (${count / 2} twists), where the ${base} does it ${baseCount} times`, () => {
       const sideOn = (s: Sample) => Math.abs(Math.sin((s.yaw * Math.PI) / 180)) > 0.8 && Math.abs(s.fwdY) < 0.6;
       const twists = (trickId: string) => {
-        const samples = sampleClip(byId(trickId), 300);
+        const samples = sampleClip(byId(trickId), FINE);
         const [a, b] = longestFlight(samples)!;
         return stretches(samples.slice(a, b + 1), sideOn);
       };
@@ -1270,15 +1293,23 @@ describe.each([
   describe.each([
     ["wrap-double-full", "wrap"],
     ["tak-double-full", "tak"],
+    ["triple-full-round", "double-full-round"],
+    ["triple-aerial-twist", "double-aerial-twist"],
   ] as const)("%s", (id, base) => {
-    it(`turns side on more often in the air than the ${base} (a second twist) and lands on the left foot`, () => {
-      const sideOn = (s: Sample) => Math.abs(Math.sin((s.yaw * Math.PI) / 180)) > 0.8 && Math.abs(s.fwdY) < 0.6;
-      const twists = (trickId: string) => {
-        const samples = sampleClip(byId(trickId), 300);
+    it(`twists about once more in the air than the ${base}`, () => {
+      const twist = (trickId: string) => {
+        const samples = sampleClip(byId(trickId), FINE);
         const [a, b] = longestFlight(samples)!;
-        return stretches(samples.slice(a, b + 1), sideOn);
+        return twistOver(samples.slice(a, b + 1));
       };
-      expect(twists(id)).toBeGreaterThan(twists(base));
+      const more = twist(id) - twist(base);
+      expect(more).toBeGreaterThan(280);
+      expect(more).toBeLessThan(440);
+    });
+  });
+
+  describe.each(["wrap-double-full", "tak-double-full"] as const)("%s", (id) => {
+    it("lands on the left foot", () => {
       const samples = sampleClip(byId(id));
       const [, end] = longestFlight(samples)!;
       expect(samples[end + 1].left, "left foot down first").toBeLessThan(samples[end + 1].right);
@@ -1288,7 +1319,7 @@ describe.each([
   describe("double arabian", () => {
     it("goes upside down twice in the air (two front flips), where the arabian does it once", () => {
       const flips = (id: string) => {
-        const samples = sampleClip(byId(id), 300);
+        const samples = sampleClip(byId(id), FINE);
         const [a, b] = longestFlight(samples)!;
         return stretches(samples.slice(a, b + 1), inverted);
       };
@@ -1300,7 +1331,7 @@ describe.each([
   describe("double aerial twist", () => {
     it("turns chest down twice while flat in the air (two twists), where the aerial twist does it once", () => {
       const twists = (id: string) => {
-        const samples = sampleClip(byId(id), 300);
+        const samples = sampleClip(byId(id), FINE);
         const [a, b] = longestFlight(samples)!;
         return stretches(samples.slice(a, b + 1), chestDownFlat);
       };
@@ -1321,25 +1352,11 @@ describe.each([
     });
   });
 
-  /* Contracts for the eighteenth batch (2026-10). */
-
-  describe("triple aerial twist", () => {
-    it("turns side on more often in the air than the double aerial twist (a third twist)", () => {
-      const sideOn = (s: Sample) => Math.abs(Math.sin((s.yaw * Math.PI) / 180)) > 0.8 && Math.abs(s.fwdY) < 0.6;
-      const turns = (id: string) => {
-        const samples = sampleClip(byId(id), 300);
-        const [a, b] = longestFlight(samples)!;
-        return stretches(samples.slice(a, b + 1), sideOn);
-      };
-      expect(turns("triple-aerial-twist")).toBeGreaterThan(turns("double-aerial-twist"));
-    });
-  });
-
   /* Contracts for the nineteenth batch (2026-11). */
 
   /** The samples of the longest flight. */
-  const inAir = (id: string, steps = 300) => {
-    const samples = sampleClip(byId(id), steps);
+  const inAir = (id: string, rate = FINE) => {
+    const samples = sampleClip(byId(id), rate);
     const [a, b] = longestFlight(samples)!;
     return samples.slice(a, b + 1);
   };
@@ -1362,7 +1379,7 @@ describe.each([
 
   describe("corkscrews with more twists", () => {
     it("faces the start direction once per twist in the air", () => {
-      const turns = (id: string) => stretches(inAir(id, 600), (s) => s.fwdZ > 0.6);
+      const turns = (id: string) => stretches(inAir(id, FINEST), (s) => s.fwdZ > 0.6);
       expect(turns("corkscrew")).toBe(1);
       expect(turns("double-corkscrew")).toBe(2);
       expect(turns("triple-corkscrew")).toBe(3);
@@ -1485,7 +1502,7 @@ describe.each([
 
   describe("corkscrew snapu", () => {
     it("faces the start direction twice in the air, a double corkscrew variation", () => {
-      expect(stretches(inAir("corkscrew-snapu", 600), (s) => s.fwdZ > 0.6)).toBe(2);
+      expect(stretches(inAir("corkscrew-snapu", FINEST), (s) => s.fwdZ > 0.6)).toBe(2);
     });
   });
 

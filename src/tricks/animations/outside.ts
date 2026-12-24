@@ -1,27 +1,19 @@
 import { Rig, type Pose } from "../rig";
-import { cheatStep, turnOnLeftFoot } from "./kicks";
 import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, settle, stepDownBehind, torso } from "./poses";
+import { doublelegStep, leanBackStep, lotusStep, outsideStep, sidePunch, spyderStep } from "./runups";
 
 /* Outside tricks (raiz, doubleleg, spyder) for a left-twisting tricker. */
 
-/** Cheat-style step shared by raiz and spyder: pivot on the left foot while
- * the right foot steps around to backside (heading 180) and plants. */
-function outsideStep(r: Rig) {
-  cheatStep(r, 0.4);
-  r.at(0.28, {
-    pitch: 0,
-    tilt: 0,
-    spin: 0,
-    roll: 0,
-    twist: 0,
-    heading: 160,
-    ...legR(35, 0, 55),
-    ...legL(0, 10, 80, 0, -40),
-    ...armL(50, 120, 30),
-    ...armR(55, -40, 30),
-    ...torso(15, 0, 25),
-    ...head(5, 40),
-  });
+/** The way into the gumbi and the sailor moons: steps that turn the back to the
+ * way they go, onto the right foot. The tilted spin starts only from there. */
+function leanBack(r: Rig) {
+  r.stepIn(
+    0.28,
+    { heading: 160, tilt: 55, ...legR(35, 0, 55), ...legL(0, 10, 80, 0, -40), ...armL(50, 120, 30), ...armR(55, -40, 30), ...torso(15, 0, 25), ...head(5, 40) },
+    leanBackStep,
+    0.4,
+    0.36,
+  );
 }
 
 /** The right-hand plant of the gumbi and the sailor moons. From `u0` to `u1`
@@ -36,39 +28,12 @@ function rollOntoRightHand(r: Rig, u0: number, u1: number, plant: Pose, roll: nu
   r.at(uLevel, { roll: 0 });
 }
 
-/** The doublelegs' setup: turn on the left foot while the right foot swings
- * round, stops right over the spot under its hip and comes straight down beside
- * the left; then both legs squat and push off as a mirrored pair with the feet
- * kept under the hips and the heading held, so neither foot slides. */
-function doublelegSetup(r: Rig, uDown: number, uSquat: number, uOff: number) {
-  turnOnLeftFoot(r, 0, 90, 15);
-  const raised = legR(40, -15, 80, 0, -40);
-  const stand = { heading: 90, ...legL(0, 15), ...legR(0, -15) };
-  r.at(0.14, raised);
-  r.at(0.145, { heading: 90, ...legL(0, 15), ...raised });
-  r.at(uDown, stand);
-  r.at(uDown + 0.02, stand);
-  r.at(uSquat, { heading: 90, ...legL(25, 15, 50, 0, -25), ...legR(25, -15, 50, 0, -25) });
-  r.at(uOff, { heading: 90, ...legL(2.5, 15, 5, 0, 32.5), ...legR(2.5, -15, 5, 0, 32.5) });
-}
-
 /** Raiz: right-foot takeoff, left heel drives up behind, body lays back and
  * spins over an axis tilted ~55° from vertical, lands on the left foot. */
 export function buildRaiz(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, {
-    heading: 185,
-    tilt: 55,
-    spin: 0,
-    ...legL(-40, 10, 20),
-    ...legR(5, 0, 5, 0, 35),
-    ...armL(60, 170, 10),
-    ...armR(170, -60, 10),
-    ...torso(-20, 0, 0),
-    ...head(-20, 10),
-  });
+  outsideStep(r, 0.4, 55);
   r.flight(0.4, 0.82, { travel: [0.35, 0.35] });
   r.at(0.52, {
     heading: 230,
@@ -118,11 +83,9 @@ export function buildRaiz(): Rig {
  * hand plants as the right foot leaves, the arched body passes upside down over
  * the hands, the left hand plants, then the left foot and the right foot land. */
 export function buildGumbi(): Rig {
-  const D = 1.8;
+  const D = 2.2;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  // The tilted spin starts only once the step has turned the back.
-  r.at(0.28, { tilt: 55, spin: 0 });
+  leanBack(r);
   // Lean over the right foot and reach down; the left heel drives up behind.
   r.at(0.36, {
     heading: 180,
@@ -159,7 +122,7 @@ export function buildGumbi(): Rig {
     ...torso(-25, 0, 0),
   });
   // Arched over both hands, the left hand reaching back over the head.
-  r.pin("handL", 0.52, 0.655);
+  r.pin("handL", 0.52, 0.665);
   r.at(0.52, {
     heading: 240,
     spin: 175,
@@ -204,42 +167,25 @@ export function buildGumbi(): Rig {
   return r;
 }
 
+/** The sailor moon up to the right hand letting go: step, lean over the right
+ * foot, plant the right hand and push off the right foot (as in the sailor moon). */
+function sailorMoonEntry(r: Rig) {
+  leanBack(r);
+  r.at(0.36, { heading: 180, tilt: 55, spin: 40, ...legL(-35, 10, 40), ...legR(15, 0, 35), ...armL(60, 170, 10), ...armR(37, -114, 0), ...torso(-5, 0, 0), ...head(-20, 10) });
+  r.at(0.4, { ...legL(-50, 15, 70) });
+  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
+  r.pin("handR", 0.4, 0.47);
+  r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
+  r.at(0.47, { heading: 215, tilt: 55, spin: 120, twist: 0, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
+}
+
 /** Sailor moon: a raiz whose right hand plants right before the right foot
  * leaves; the body tips over the hand into the raiz spin and lands on the left
  * foot like the raiz. */
 export function buildSailorMoon(): Rig {
-  const D = 1.8;
+  const D = 1.9;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  // The tilted spin starts only once the step has turned the back.
-  r.at(0.28, { tilt: 55, spin: 0 });
-  // Lean over the right foot and reach down; the left heel drives up behind.
-  r.at(0.36, {
-    heading: 180,
-    tilt: 55,
-    spin: 40,
-    ...legL(-35, 10, 40),
-    ...legR(15, 0, 35),
-    ...armL(60, 170, 10),
-    ...armR(37, -114, 0),
-    ...torso(-5, 0, 0),
-    ...head(-20, 10),
-  });
-  r.at(0.4, { ...legL(-50, 15, 70) });
-  // The right hand lands just before the right foot pushes off and carries the
-  // body briefly; then it lets go and the raiz spin finishes in the air.
-  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
-  r.pin("handR", 0.4, 0.47);
-  r.at(0.45, {
-    heading: 205,
-    spin: 100,
-    ...legL(-50, 20, 75),
-    ...legR(5, -10, 10, 0, 35),
-    ...armR(98, -121, 0),
-    ...torso(-20, 0, 0),
-    ...head(-25, 10),
-  });
-  r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
+  sailorMoonEntry(r);
   r.flight(0.47, 0.82, { travel: [0.3, 0.3] });
   r.at(0.56, {
     heading: 245,
@@ -290,27 +236,16 @@ export function buildSailorMoon(): Rig {
 
 /** Touchdown raiz: a low raiz that lands into a deep crouch on the left leg.
  * Near the end of the spin the torso folds forward and the left hand reaches
- * the floor just before the left foot; the right leg stays up behind, ready to
+ * the floor as the left foot lands; the right leg stays up behind, ready to
  * backswing into a gainer or cork, and the hand pushes the chest back up. */
 export function buildTouchdownRaiz(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  r.at(0.4, {
-    heading: 185,
-    tilt: 65,
-    spin: 0,
-    ...legL(-40, 10, 20),
-    ...legR(5, 0, 5, 0, 35),
-    ...armL(60, 170, 10),
-    ...armR(170, -60, 10),
-    ...torso(-20, 0, 0),
-    ...head(-20, 10),
-  });
+  outsideStep(r, 0.44, 65);
   // Lower and shorter than the plain raiz: the flight ends when the hand meets
   // the floor, with the body already folding over it.
-  r.flight(0.4, 0.72, { travel: [0.3, 0.3] });
-  r.at(0.5, {
+  r.flight(0.44, 0.72, { travel: [0.3, 0.3] });
+  r.at(0.52, {
     heading: 230,
     spin: 115,
     ...legL(-45, 20, 15),
@@ -346,29 +281,29 @@ export function buildTouchdownRaiz(): Rig {
   r.at(0.72, {
     heading: 335,
     spin: 345,
-    pitch: 65,
-    ...legL(50, 10, 100),
+    pitch: 60,
+    ...legL(60, 10, 80),
     ...legR(-25, -15, 90),
-    ...armL(89, 14, 25),
+    ...armL(105, 14, 5),
     ...armR(100, -110, 20),
-    ...torso(25, 0, 0),
+    ...torso(55, 0, 0),
     ...head(-20, 20),
   });
-  r.pin("handL", 0.68, 0.76);
+  r.pin("handL", 0.73,0.785);
   r.at(0.745, {
     heading: 337,
     spin: 347,
-    pitch: 70,
-    ...legL(95, 10, 115),
+    pitch: 85,
+    ...legL(85,10,80),
     ...legR(-27, -15, 80),
     ...armL(110, 22, 8),
     ...armR(90, -125, 25),
-    ...torso(25, 0, 0),
+    ...torso(60, 0, 0),
     ...head(-20, 20),
   });
   r.pin("L", 0.74, 1);
   // Push: the planted arm straightens forward and lifts the hand off the floor.
-  r.at(0.76, { ...armL(118, 30, 15) });
+  r.at(0.775, { ...armL(118, 30, 15) });
   // The hand pushes away and the chest comes back up over the planted foot.
   r.at(0.84, {
     heading: 352,
@@ -401,32 +336,7 @@ export function buildTouchdownRaiz(): Rig {
 export function buildSailorMoonRound(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  r.at(0.28, { tilt: 55, spin: 0 });
-  r.at(0.36, {
-    heading: 180,
-    tilt: 55,
-    spin: 40,
-    ...legL(-35, 10, 40),
-    ...legR(15, 0, 35),
-    ...armL(60, 170, 10),
-    ...armR(37, -114, 0),
-    ...torso(-5, 0, 0),
-    ...head(-20, 10),
-  });
-  r.at(0.4, { ...legL(-50, 15, 70) });
-  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
-  r.pin("handR", 0.4, 0.47);
-  r.at(0.45, {
-    heading: 205,
-    spin: 100,
-    ...legL(-50, 20, 75),
-    ...legR(5, -10, 10, 0, 35),
-    ...armR(98, -121, 0),
-    ...torso(-20, 0, 0),
-    ...head(-25, 10),
-  });
-  r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
+  sailorMoonEntry(r);
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
   r.at(0.56, { heading: 245, tilt: 68, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.64, { heading: 280, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
@@ -447,17 +357,7 @@ export function buildSailorMoonRound(): Rig {
 export function buildSpyderTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, {
-    heading: 230,
-    pitch: 75,
-    twist: 0,
-    ...legR(80, -10, 10, 0, 35),
-    ...legL(-25, 30, 10),
-    ...armsWide,
-    ...torso(5, 0, -10),
-    ...head(-30, -20),
-  });
+  spyderStep(r, 0.4);
   r.flight(0.4, 0.82, { travel: [-0.35, -0.3] });
   r.at(0.5, { heading: 320, pitch: 80, twist: 0, ...legL(-30, 40, 10), ...legR(-10, -40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   // The extra twist: legs together, arms pulled in.
@@ -479,18 +379,7 @@ export function buildSpyderTwist(): Rig {
 export function buildSideswipe(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, {
-    heading: 190,
-    tilt: 75,
-    spin: 0,
-    ...legL(-45, 15, 0),
-    ...legR(5, 0, 5, 0, 35),
-    ...armL(60, 170, 10),
-    ...armR(170, -60, 10),
-    ...torso(-25, 0, 0),
-    ...head(-25, 10),
-  });
+  outsideStep(r, 0.4, 75, { heading: 190, ...legL(-45, 15), ...torso(-25, 0, 0), ...head(-25, 10) });
   r.flight(0.4, 0.82, { travel: [0.3, 0.3] });
   r.at(0.52, {
     heading: 220,
@@ -544,23 +433,7 @@ export function buildSideswipe(): Rig {
 export function buildDoubleleg(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
-  r.pin("L", 0, 0.36);
-  doublelegSetup(r, 0.18, 0.27, 0.36);
-  r.at(0.2, {
-    ...armL(45, 10, 20),
-    ...armR(60, -140, 20),
-    ...torso(15, 0, -35),
-    ...head(5, -20),
-  });
-  r.at(0.36, {
-    tilt: 25,
-    spin: 0,
-    ...armL(150, 90, 10),
-    ...armR(130, -30, 20),
-    ...torso(-10, 0, 35),
-    ...head(-10, 40),
-  });
+  doublelegStep(r, 0.36);
   r.flight(0.36, 0.78, { travel: [0.1, 0.1] });
   r.at(0.48, {
     heading: 170,
@@ -610,24 +483,7 @@ export function buildDoubleleg(): Rig {
 export function buildDoublelegTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
-  r.pin("L", 0, 0.34);
-  doublelegSetup(r, 0.17, 0.26, 0.34);
-  r.at(0.18, {
-    ...armL(45, 10, 20),
-    ...armR(60, -140, 20),
-    ...torso(15, 0, -35),
-    ...head(5, -20),
-  });
-  r.at(0.34, {
-    tilt: 25,
-    spin: 0,
-    twist: 0,
-    ...armL(150, 90, 10),
-    ...armR(130, -30, 20),
-    ...torso(-10, 0, 35),
-    ...head(-10, 40),
-  });
+  doublelegStep(r, 0.34);
   r.flight(0.34, 0.82, { travel: [0.1, 0.1] });
   r.at(0.44, {
     heading: 170,
@@ -691,16 +547,7 @@ export function buildDoublelegTwist(): Rig {
 export function buildSpyder(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, {
-    heading: 230,
-    pitch: 75,
-    ...legR(80, -10, 10, 0, 35),
-    ...legL(-25, 30, 10),
-    ...armsWide,
-    ...torso(5, 0, -10),
-    ...head(-30, -20),
-  });
+  spyderStep(r, 0.4);
   r.flight(0.4, 0.8, { travel: [-0.35, -0.3] });
   r.at(0.52, {
     heading: 330,
@@ -749,12 +596,8 @@ export function buildSpyder(): Rig {
 export function buildSideFlip(): Rig {
   const D = 1.6;
   const r = new Rig(D);
-  const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
   const land = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.31);
-  r.at(0.16, { ...squat, ...armL(40, 130, 20), ...armR(70, -30, 30), ...torso(15, -10, 0), ...head(0, 0, 10) });
-  r.at(0.31, { roll: -10, ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35), ...armL(160, 60, 10), ...armR(170, -60, 10), ...torso(-5, 10, 0), ...head(-10, 0, -15) });
+  sidePunch(r, 0.31);
   r.flight(0.31, 0.8, { travel: [0.4, 0] });
   r.at(0.42, { roll: -100, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(20, 15, 0), ...head(10, 0, -25) });
   r.at(0.5, { roll: -180, ...legL(120, 5, 130), ...legR(120, -5, 130), ...armsTight, ...torso(30, 20, 0), ...head(20, 0, -35) });
@@ -771,11 +614,7 @@ export function buildSideFlip(): Rig {
 export function buildSideflipRound(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.3);
-  r.at(0.15, { ...squat, ...armL(40, 130, 20), ...armR(70, -30, 30), ...torso(15, -10, 0), ...head(0, 0, 10) });
-  r.at(0.3, { roll: -10, ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35), ...armL(160, 60, 10), ...armR(170, -60, 10), ...torso(-5, 10, 0), ...head(-10, 0, -15) });
+  sidePunch(r, 0.3);
   r.flight(0.3, 0.82, { travel: [0.4, 0] });
   r.at(0.4, { roll: -100, ...legL(90, 5, 110), ...legR(90, -5, 110), ...armsTight, ...torso(20, 15, 0), ...head(10, 0, -25) });
   r.at(0.48, { roll: -185, ...legL(120, 5, 130), ...legR(120, -5, 130), ...armsTight, ...torso(30, 20, 0), ...head(20, 0, -35) });
@@ -794,13 +633,9 @@ export function buildSideflipRound(): Rig {
 export function buildDoubleSideflip(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
   const land = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
   const tuck = { ...legL(120, 5, 130), ...legR(120, -5, 130) };
-  r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
-  r.pin("L", 0, 0.28);
-  r.at(0.14, { ...squat, ...armL(40, 130, 20), ...armR(70, -30, 30), ...torso(15, -10, 0), ...head(0, 0, 10) });
-  r.at(0.28, { roll: -10, ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35), ...armL(160, 60, 10), ...armR(170, -60, 10), ...torso(-5, 10, 0), ...head(-10, 0, -15) });
+  sidePunch(r, 0.28);
   r.flight(0.28, 0.82, { travel: [0.45, 0] });
   r.at(0.36, { roll: -110, ...legL(100, 5, 120), ...legR(100, -5, 120), ...armsTight, ...torso(25, 15, 0), ...head(15, 0, -25) });
   r.at(0.44, { roll: -235, ...tuck, ...armsTight, ...torso(30, 20, 0), ...head(20, 0, -35) });
@@ -819,11 +654,7 @@ export function buildDoubleSideflip(): Rig {
 export function buildDoublelegTwistRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
-  r.pin("L", 0, 0.34);
-  doublelegSetup(r, 0.17, 0.26, 0.34);
-  r.at(0.18, { ...armL(45, 10, 20), ...armR(60, -140, 20), ...torso(15, 0, -35), ...head(5, -20) });
-  r.at(0.34, { tilt: 25, spin: 0, twist: 0, ...armL(150, 90, 10), ...armR(130, -30, 20), ...torso(-10, 0, 35), ...head(-10, 40) });
+  doublelegStep(r, 0.34);
   r.flight(0.34, 0.85, { travel: [0.1, 0.1] });
   r.at(0.44, { heading: 170, spin: 110, ...legL(75, 5, 10), ...legR(75, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   r.at(0.52, { heading: 230, spin: 200, twist: 0, ...legL(100, 5, 5), ...legR(100, -5, 5), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(20, 0, 10), ...head(0, 10) });
@@ -844,11 +675,7 @@ export function buildDoublelegTwistRound(): Rig {
 export function buildDoublelegXOut(): Rig {
   const D = 1.7;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
-  r.pin("L", 0, 0.36);
-  doublelegSetup(r, 0.18, 0.27, 0.36);
-  r.at(0.2, { ...armL(45, 10, 20), ...armR(60, -140, 20), ...torso(15, 0, -35), ...head(5, -20) });
-  r.at(0.36, { tilt: 25, spin: 0, ...armL(150, 90, 10), ...armR(130, -30, 20), ...torso(-10, 0, 35), ...head(-10, 40) });
+  doublelegStep(r, 0.36);
   r.flight(0.36, 0.78, { travel: [0.1, 0.1] });
   r.at(0.48, { heading: 170, spin: 110, ...legL(75, 5, 10), ...legR(75, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   // The x-out: right leg up in front, left leg back, both straight.
@@ -866,11 +693,7 @@ export function buildDoublelegXOut(): Rig {
 export function buildDoublelegSidekick(): Rig {
   const D = 1.8;
   const r = new Rig(D);
-  r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
-  r.pin("L", 0, 0.36);
-  doublelegSetup(r, 0.18, 0.27, 0.36);
-  r.at(0.2, { ...armL(45, 10, 20), ...armR(60, -140, 20), ...torso(15, 0, -35), ...head(5, -20) });
-  r.at(0.36, { tilt: 25, spin: 0, ...armL(150, 90, 10), ...armR(130, -30, 20), ...torso(-10, 0, 35), ...head(-10, 40) });
+  doublelegStep(r, 0.36);
   r.flight(0.36, 0.82, { travel: [0.1, 0.15] });
   r.at(0.47, { heading: 170, spin: 110, ...legL(75, 5, 10), ...legR(75, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   r.at(0.56, { heading: 240, spin: 210, ...legL(100, 5, 5), ...legR(100, -5, 5), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(20, 0, 10), ...head(0, 10) });
@@ -890,8 +713,7 @@ export function buildDoublelegSidekick(): Rig {
 export function buildSpyderTwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, { heading: 230, pitch: 75, twist: 0, ...legR(80, -10, 10, 0, 35), ...legL(-25, 30, 10), ...armsWide, ...torso(5, 0, -10), ...head(-30, -20) });
+  spyderStep(r, 0.4);
   r.flight(0.4, 0.86, { travel: [-0.35, -0.3] });
   r.at(0.5, { heading: 320, pitch: 80, twist: 0, ...legL(-30, 40, 10), ...legR(-10, -40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   // The extra twist: legs together, arms pulled in.
@@ -914,14 +736,7 @@ export function buildSpyderTwistRound(): Rig {
 export function buildSailorMoonDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  r.at(0.28, { tilt: 55, spin: 0 });
-  r.at(0.36, { heading: 180, tilt: 55, spin: 40, ...legL(-35, 10, 40), ...legR(15, 0, 35), ...armL(60, 170, 10), ...armR(37, -114, 0), ...torso(-5, 0, 0), ...head(-20, 10) });
-  r.at(0.4, { ...legL(-50, 15, 70) });
-  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
-  r.pin("handR", 0.4, 0.47);
-  r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
-  r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
+  sailorMoonEntry(r);
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
   r.at(0.56, { heading: 245, tilt: 68, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.64, { heading: 280, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
@@ -940,14 +755,7 @@ export function buildSailorMoonDoubleleg(): Rig {
 export function buildSailorMoonDoublelegTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
-  outsideStep(r);
-  r.at(0.28, { tilt: 55, spin: 0 });
-  r.at(0.36, { heading: 180, tilt: 55, spin: 40, ...legL(-35, 10, 40), ...legR(15, 0, 35), ...armL(60, 170, 10), ...armR(37, -114, 0), ...torso(-5, 0, 0), ...head(-20, 10) });
-  r.at(0.4, { ...legL(-50, 15, 70) });
-  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
-  r.pin("handR", 0.4, 0.47);
-  r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
-  r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
+  sailorMoonEntry(r);
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
   r.at(0.55, { heading: 245, tilt: 68, spin: 190, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.61, { heading: 275, spin: 250, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
@@ -968,8 +776,7 @@ export function buildSailorMoonDoublelegTwist(): Rig {
 export function buildCheat720Twist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, { heading: 185, tilt: 55, spin: 0, twist: 0, ...legL(-40, 10, 20), ...legR(5, 0, 5, 0, 35), ...armL(60, 170, 10), ...armR(170, -60, 10), ...torso(-20, 0, 0), ...head(-20, 10) });
+  outsideStep(r, 0.4, 55);
   r.flight(0.4, 0.84, { travel: [0.35, 0.35] });
   r.at(0.5, { heading: 225, spin: 100, twist: 0, ...legL(-40, 15, 15), ...legR(-10, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   // The twist: legs together and arms in while the body lies flat on the spin.
@@ -982,19 +789,6 @@ export function buildCheat720Twist(): Rig {
   settle(r, "R", 0.9, 0.96, { heading: 360, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
   return r;
-}
-
-/** The sailor moon up to the right hand letting go: step, lean over the right
- * foot, plant the right hand and push off the right foot (as in the sailor moon). */
-function sailorMoonEntry(r: Rig) {
-  outsideStep(r);
-  r.at(0.28, { tilt: 55, spin: 0 });
-  r.at(0.36, { heading: 180, tilt: 55, spin: 40, ...legL(-35, 10, 40), ...legR(15, 0, 35), ...armL(60, 170, 10), ...armR(37, -114, 0), ...torso(-5, 0, 0), ...head(-20, 10) });
-  r.at(0.4, { ...legL(-50, 15, 70) });
-  rollOntoRightHand(r, 0.4, 0.43, { heading: 190, tilt: 55, spin: 70, ...legR(25, 0, 50, 0, 20), ...armR(67, -118, 0), ...torso(-5, 0, 0) }, 6, 0.56);
-  r.pin("handR", 0.4, 0.47);
-  r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
-  r.at(0.47, { heading: 215, spin: 120, twist: 0, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
 }
 
 /** Sailor Moon Twist: the sailor moon with a full twist about the body's long
@@ -1047,8 +841,7 @@ export function buildSailorMoonHyperhook(): Rig {
 export function buildRaizHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, { heading: 185, tilt: 55, spin: 0, ...legL(-40, 10, 20), ...legR(5, 0, 5, 0, 35), ...armL(60, 170, 10), ...armR(170, -60, 10), ...torso(-20, 0, 0), ...head(-20, 10) });
+  outsideStep(r, 0.4, 55);
   r.flight(0.4, 0.84, { travel: [0.35, 0.35] });
   r.at(0.52, { heading: 230, spin: 110, ...legL(-45, 20, 15), ...legR(-10, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.6, { heading: 250, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
@@ -1092,8 +885,7 @@ export function buildSailorMoonHawkeye(): Rig {
 export function buildCheat720TwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, { heading: 185, tilt: 55, spin: 0, twist: 0, ...legL(-40, 10, 20), ...legR(5, 0, 5, 0, 35), ...armL(60, 170, 10), ...armR(170, -60, 10), ...torso(-20, 0, 0), ...head(-20, 10) });
+  outsideStep(r, 0.4, 55);
   r.flight(0.4, 0.86, { travel: [0.35, 0.35] });
   r.at(0.49, { heading: 225, spin: 100, twist: 0, ...legL(-40, 15, 15), ...legR(-10, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   // The twist: legs together and arms in while the body lies flat on the spin.
@@ -1116,8 +908,7 @@ export function buildCheat720TwistRound(): Rig {
 export function buildSnapu(): Rig {
   const D = 1.9;
   const r = new Rig(D);
-  outsideStep(r);
-  r.at(0.4, { heading: 190, tilt: 75, spin: 0, twist: 0, ...legL(-45, 15, 0), ...legR(5, 0, 5, 0, 35), ...armL(60, 170, 10), ...armR(170, -60, 10), ...torso(-25, 0, 0), ...head(-25, 10) });
+  outsideStep(r, 0.4, 75, { heading: 190, ...legL(-45, 15), ...torso(-25, 0, 0), ...head(-25, 10) });
   r.flight(0.4, 0.84, { travel: [0.3, 0.3] });
   r.at(0.5, { heading: 220, spin: 110, twist: 0, ...legL(-70, 20, 0), ...legR(-15, -15, 20), ...armL(100, 160, 10), ...armR(170, -40, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.57, { heading: 255, spin: 190, twist: 0, ...legL(-40, 20, 70), ...legR(35, -30, 40), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-15, 0, 0), ...head(-20, 0) });
@@ -1135,11 +926,7 @@ export function buildSnapu(): Rig {
 /** The lotus swing: the right leg swings through off the left foot and the body
  * flips on the raiz axis with both legs piked together, up to the top. */
 function lotusEntry(r: Rig, uLand: number) {
-  r.start({ ...armsDown, ...legL(20, 5, 0, 0, 20), ...legR(-15, -5, 35, 0, -20), ...torso(8, 0, 0) });
-  r.at(0.1, { ...legR(5, -5, 80, 0, -40) });
-  r.pin("L", 0, 0.36);
-  r.at(0.2, { heading: 15, ...legL(25, 5, 35), ...legR(45, -5, 50), ...armL(45, 10, 20), ...armR(50, -150, 20), ...torso(10, 0, -25), ...head(0, -10) });
-  r.at(0.36, { heading: 40, tilt: 40, spin: 0, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armL(160, 80, 10), ...armR(140, -40, 15), ...torso(-10, 0, 25), ...head(-15, 30) });
+  lotusStep(r, 0.36);
   r.flight(0.36, uLand, { travel: [0.3, 0.3] });
   r.at(0.47, { heading: 120, spin: 110, ...legL(75, 5, 10), ...legR(100, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   r.at(0.57, { heading: 200, spin: 200, ...legL(100, 5, 5), ...legR(100, -5, 5), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(20, 0, 10), ...head(0, 10) });

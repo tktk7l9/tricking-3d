@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { mixamoBoneName } from "./authoring";
-import { BONES, MAN, WOMAN, centreOfMass, massPoints } from "./body";
+import { MAN, WOMAN, centreOfMass, massPoints } from "./body";
 import { Rig } from "./rig";
-import { angularMomentum, type Turning } from "./spin";
-import { makeFigure } from "./testFigure";
+import { angularMomentum } from "./spin";
+import { framesOf, makeFigure } from "./testFigure";
 
 /* The laws of motion the clips have to obey, checked on small made-up jumps.
  * (animations/plausibility.test.ts checks the real tricks.) */
@@ -38,21 +37,6 @@ function centres(clip: THREE.AnimationClip, times: number[]): THREE.Vector3[] {
     figure.root.updateMatrixWorld(true);
     return centreOfMass(MAN, figure.bones);
   });
-}
-
-/** The keyframes of a clip between two times. */
-function framesBetween(clip: THREE.AnimationClip, t0: number, t1: number): Turning[] {
-  const track = Object.fromEntries(clip.tracks.map((t) => [t.name, t]));
-  const times = clip.tracks[0].times;
-  const out: Turning[] = [];
-  for (let i = 0; i < times.length; i++) {
-    if (times[i] < t0 - 1e-4 || times[i] > t1 + 1e-4) continue;
-    const local = Object.fromEntries(
-      BONES.map((k) => [k, new THREE.Quaternion().fromArray(track[`${mixamoBoneName(k)}.quaternion`].values, i * 4)]),
-    ) as Turning["local"];
-    out.push({ t: times[i], local });
-  }
-  return out;
 }
 
 const range = (from: number, to: number, n: number) =>
@@ -107,7 +91,7 @@ describe("flight", () => {
 
   it("keeps the angular momentum, so a tuck turns faster than a stretched body", () => {
     const { clip, takeoff, landing } = jump(flip);
-    const frames = framesBetween(clip, takeoff, landing);
+    const frames = framesOf(clip).filter((f) => f.t > takeoff - 1e-4 && f.t < landing + 1e-4);
     const H = angularMomentum(MAN, frames);
     const mean = H.reduce((a, b) => a.add(b), new THREE.Vector3()).divideScalar(H.length);
     const spread = Math.sqrt(H.reduce((sum, h) => sum + h.distanceToSquared(mean), 0) / H.length);

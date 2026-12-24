@@ -27,7 +27,7 @@ describe("InfoPanel", () => {
     expect(getByText(host, "着地", { selector: "dt" }).nextElementSibling!.textContent).toBe("両足");
     expect(getByText(host, "主回転軸").nextElementSibling!.textContent).toBe("X 軸（左右・宙返り）");
     expect(getByText(host, "捻り軸").nextElementSibling!.textContent).toBe("なし");
-    expect(getByText(host, "所要時間").nextElementSibling!.textContent).toBe("2.25 s");
+    expect(getByText(host, "所要時間").nextElementSibling!.textContent).toBe("3.00 s");
     expect(getByText(host, trick.description)).toBeTruthy();
     expect(host.classList.contains("info-panel")).toBe(true);
   });
@@ -47,7 +47,7 @@ describe("InfoPanel", () => {
     expect(state.get("spin")).toBe("right");
     expect(getByText(host, "踏切").nextElementSibling!.textContent).toBe("右足");
     expect(host.querySelector(".desc")!.textContent).toContain("右肩越しに床を見て踏み切った右足から着地");
-    expect(keypointButtons(host).map((b) => b.textContent)).toContain("0.85s右足踏切・胸を床へ");
+    expect(keypointButtons(host).map((b) => b.textContent)).toContain("1.73s右足踏切・胸を床へ");
     const pressed = getByRole(host, "button", { name: "右回り" });
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
     expect(document.activeElement).toBe(pressed);
@@ -84,8 +84,8 @@ describe("InfoPanel", () => {
     expect(buttons[0].textContent).toBe(`0.00s${trick.keypoints[0].label}`);
     const last = buttons[buttons.length - 1];
     expect(last.textContent).toContain("立ち上がる");
-    // 1.0 * 2.25 would wrap the looping player to frame 0; the label shows the clamped time.
-    expect(last.querySelector(".t")!.textContent).toBe("2.25s");
+    // 1.0 * 3 would wrap the looping player to frame 0; the label shows the clamped time.
+    expect(last.querySelector(".t")!.textContent).toBe("3.00s");
   });
 
   it("pressing a keypoint pauses and seeks to that moment", async () => {
