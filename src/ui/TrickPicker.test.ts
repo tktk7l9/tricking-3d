@@ -4,6 +4,7 @@ import { getByRole, getAllByRole, queryByRole, getByLabelText } from "@testing-l
 import userEvent from "@testing-library/user-event";
 import { TrickPicker } from "./TrickPicker";
 import { TRICKS } from "../tricks/catalog";
+import { ratingOf } from "../tricks/ratings";
 import { makeState, mountHost } from "../test/helpers";
 
 afterEach(() => {
@@ -24,6 +25,21 @@ describe("TrickPicker", () => {
     expect(h3).toEqual(["キック", "フリップ", "ツイスト", "トランジション"]);
     expect(host.querySelectorAll(".trick-btn")).toHaveLength(TRICKS.length);
     expect(getByRole(host, "button", { name: /バク宙|Back Flip/ })).toBeTruthy();
+  });
+
+  it("shows how hard and how rare each trick is, in words for screen readers too", () => {
+    const host = mountHost("aside");
+    new TrickPicker(host, makeState());
+
+    expect(host.querySelectorAll(".trick-btn .ratings")).toHaveLength(TRICKS.length);
+    const cork = host.querySelector<HTMLElement>('[data-id="double-corkscrew"]')!;
+    const { difficulty, rarity } = ratingOf("double-corkscrew");
+    expect(getByRole(cork, "img", { name: `難易度 10段階の${difficulty}` }).textContent).toBe(`難易度 ${difficulty}`);
+    expect(cork.querySelector<HTMLElement>(".bar")!.style.getPropertyValue("--filled")).toBe(`${difficulty * 10}%`);
+    const stars = getByRole(cork, "img", { name: `レア度 5段階の${rarity}` }).textContent!;
+    expect(stars.match(/★/g)).toHaveLength(rarity);
+    expect(stars.match(/[★☆]/g)).toHaveLength(5);
+    expect(host.querySelector(".legend")!.textContent).toContain("目安");
   });
 
   it("lets a long name wrap only between its words", () => {

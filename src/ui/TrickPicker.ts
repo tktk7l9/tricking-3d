@@ -1,5 +1,6 @@
 import type { AppState } from "../state/AppState";
 import { TRICKS, type TrickCategory, type TrickMeta } from "../tricks/catalog";
+import { MAX_DIFFICULTY, MAX_RARITY, ratingOf } from "../tricks/ratings";
 import { CATEGORY_LABEL } from "../lib/labels";
 import { matchesQuery, normalizeSearch } from "../lib/search";
 import { escapeHtml, phraseHtml } from "../lib/phrases";
@@ -16,6 +17,13 @@ export class TrickPicker {
     search.className = "search";
     host.appendChild(heading);
     host.appendChild(search);
+
+    const legend = el(
+      "p",
+      `難易度は${MAX_DIFFICULTY}段階、レア度は${MAX_RARITY}段階の目安です。★が多いほど珍しい技です。`,
+    );
+    legend.className = "legend";
+    host.appendChild(legend);
 
     const empty = el("p", "該当する技がありません。別の言葉で探すか、検索欄を空にしてください。");
     empty.className = "empty";
@@ -45,6 +53,7 @@ export class TrickPicker {
       btn.dataset.id = t.id;
       btn.dataset.search = normalizeSearch(`${t.nameJp} ${t.nameEn} ${t.id}`);
       btn.innerHTML = `<div class="jp">${phraseHtml(t.nameJp)}</div><div class="en">${escapeHtml(t.nameEn)}</div>`;
+      btn.appendChild(ratings(t.id));
       btn.addEventListener("click", () => state.set("trickId", t.id));
       groups[t.category].appendChild(btn);
       buttons.push(btn);
@@ -76,6 +85,27 @@ export class TrickPicker {
       empty.hidden = visible > 0;
     });
   }
+}
+
+/** The line under a trick's name: difficulty as a number and a bar, rarity as stars. */
+function ratings(id: string): HTMLElement {
+  const { difficulty, rarity } = ratingOf(id);
+  const row = el("div", "");
+  row.className = "ratings";
+
+  const diff = el("span", "");
+  diff.setAttribute("role", "img");
+  diff.setAttribute("aria-label", `難易度 ${MAX_DIFFICULTY}段階の${difficulty}`);
+  diff.innerHTML = `難易度 <b>${difficulty}</b><span class="bar"></span>`;
+  diff.querySelector<HTMLElement>(".bar")!.style.setProperty("--filled", `${(difficulty / MAX_DIFFICULTY) * 100}%`);
+
+  const rare = el("span", "");
+  rare.setAttribute("role", "img");
+  rare.setAttribute("aria-label", `レア度 ${MAX_RARITY}段階の${rarity}`);
+  rare.innerHTML = `レア度 <span class="stars">${"★".repeat(rarity)}<span>${"☆".repeat(MAX_RARITY - rarity)}</span></span>`;
+
+  row.append(diff, rare);
+  return row;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(

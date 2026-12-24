@@ -132,6 +132,12 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   color: var(--muted);
   margin: 0 0 12px;
 }
+.sidebar .legend {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
 .sidebar .group h3 {
   margin: 4px 0 6px;
   font-size: 11px;
@@ -160,6 +166,34 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; }
   color: #fff;
 }
 .trick-btn .en { color: var(--muted); font-size: 11px; margin-top: 1px; }
+/* Difficulty and rarity differ in shape, not only in colour (SHIG 96): a number
+ * with a bar, and stars. Fixed widths keep them in columns down the list. */
+.trick-btn .ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.trick-btn .ratings > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.trick-btn .ratings b {
+  width: 2ch;
+  margin-left: 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.trick-btn .bar {
+  width: 36px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--filled), #434c5c var(--filled));
+}
+.trick-btn .stars { margin-left: 4px; color: var(--accent-2); }
+.trick-btn .stars span { color: #7c8698; }
 
 /* Info panel */
 .info-panel h2 {
