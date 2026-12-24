@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { Character, type BoneKey } from "../character/Character";
-import { Rig, SKELETON, sampleCurve } from "./rig";
-import { mixamoBoneName } from "./authoring";
-
-const name = (k: string) => k;
+import type { BoneKey } from "../character/Character";
+import { MAN, WRIST, applyRotations } from "./body";
+import { Rig, sampleCurve } from "./rig";
+import { effectorHeight, effectorPivot, makeFigure, type Figure } from "./testFigure";
 
 function track(clip: THREE.AnimationClip, suffix: string): THREE.KeyframeTrack {
   const t = clip.tracks.find((x) => x.name.toLowerCase().endsWith(suffix.toLowerCase()));
@@ -26,16 +25,17 @@ function hipsAt(clip: THREE.AnimationClip, t: number): THREE.Vector3 {
   return a.lerp(b, u);
 }
 
-/** Play a rig clip on the real procedural character and return world positions of a bone-local point. */
-async function worldPointAt(clip: THREE.AnimationClip, t: number, bone: BoneKey, local: [number, number, number]) {
-  const ch = await Character.load();
-  const mixer = new THREE.AnimationMixer(ch.root);
-  const action = mixer.clipAction(clip);
-  action.play();
+/** The bare skeleton in the pose of a clip at time t. */
+function figureAt(clip: THREE.AnimationClip, t: number): Figure {
+  const figure = makeFigure(MAN);
+  const mixer = new THREE.AnimationMixer(figure.root);
+  mixer.clipAction(clip).play();
   mixer.setTime(t);
-  ch.root.updateMatrixWorld(true);
-  return ch.bones[bone].localToWorld(new THREE.Vector3(...local));
+  figure.root.updateMatrixWorld(true);
+  return figure;
 }
+
+const STANDING = MAN.joints.hips.offset[1];
 
 describe("sampleCurve", () => {
   it("holds the end values outside the key range and passes through keys", () => {
@@ -78,27 +78,17 @@ describe("sampleCurve", () => {
   });
 });
 
-describe("SKELETON", () => {
-  it("matches the procedural character's bone hierarchy and rest offsets", async () => {
-    const ch = await Character.load();
-    for (const k of Object.keys(SKELETON) as BoneKey[]) {
-      const bone = ch.bones[k];
-      const def = SKELETON[k];
-      const parentKey = def.parent;
-      if (parentKey) expect(bone.parent, k).toBe(ch.bones[parentKey]);
-      else expect(bone.parent, k).toBe(ch.root);
-      expect(bone.position.toArray().map((x) => +x.toFixed(6)), k).toEqual(def.offset);
-    }
-  });
-});
-
 describe("Rig", () => {
-  it("keeps a standing character's hips at 0.95 and arms by its sides by default", () => {
-    const clip = new Rig(1).build("stand", name);
-    expect(clip.duration).toBe(1);
-    expect(clip.tracks.map((t) => t.name)).toContain("hips.position");
-    expect(hipsAt(clip, 0).y).toBeCloseTo(0.95, 6);
-    expect(hipsAt(clip, 0.5).y).toBeCloseTo(0.95, 6);
+  it("stands upright with the soles on the floor by default, and adds the recovery to the clip", () => {
+    const rig = new Rig(1);
+    const clip = rig.build("stand", MAN);
+    expect(clip.duration).toBeCloseTo(1.6, 6);
+    expect(rig.clipDuration).toBe(clip.duration);
+    for (const t of [0, 0.5, 1.2]) {
+      expect(hipsAt(clip, t).y).toBeCloseTo(STANDING, 2);
+      const figure = figureAt(clip, t);
+      for (const side of ["L", "R"] as const) expect(Math.abs(effectorHeight(figure, side)), side).toBeLessThan(0.005);
+    }
   });
 
   it("keys replace values at the same time and curves hold the first key before it", () => {
@@ -108,61 +98,54 @@ describe("Rig", () => {
     expect(rig.value("pitch", 0.3)).toBe(0);
   });
 
-  it("raises the hips so that a lifted leg never pushes the standing foot through the floor", async () => {
+  it("raises the hips so that a lifted leg never pushes the standing foot through the floor", () => {
     // Standing on the right leg with the left knee driven up: the right sole must stay on the floor.
-    const clip = new Rig(1).at(0, { "L.el": 90, "L.knee": 90 }).build("knee", mixamoBoneName);
-    const toe = await worldPointAt(clip, 0.5, "rightFoot", [0, 0, 0.15]);
-    const heel = await worldPointAt(clip, 0.5, "rightFoot", [0, 0, -0.05]);
-    expect(Math.min(toe.y, heel.y)).toBeCloseTo(0, 5);
-    const leftToe = await worldPointAt(clip, 0.5, "leftFoot", [0, 0, 0.15]);
-    expect(leftToe.y).toBeGreaterThan(0.3);
+    const clip = new Rig(1).at(0, { "L.el": 90, "L.knee": 90 }).build("knee", MAN);
+    const figure = figureAt(clip, 0.5);
+    expect(effectorHeight(figure, "R")).toBeCloseTo(0, 3);
+    expect(effectorHeight(figure, "L")).toBeGreaterThan(0.3);
   });
 
-  it("pivots around a pinned foot while the heading turns", async () => {
+  it("pivots around a pinned foot while the heading turns", () => {
     const rig = new Rig(1)
-      .at(0, { heading: 0, "L.az": 20 })
-      .at(1, { heading: 180, "L.az": 20 })
+      .at(0, { heading: 0, "L.az": 20, "L.el": 60 })
+      .at(1, { heading: 180, "L.az": 20, "L.el": 60 })
       .pin("R", 0, 1);
-    const clip = rig.build("pivot", mixamoBoneName);
-    const a = await worldPointAt(clip, 0, "rightFoot", [0, 0, 0.1]);
-    const b = await worldPointAt(clip, 0.5, "rightFoot", [0, 0, 0.1]);
-    const c = await worldPointAt(clip, 1, "rightFoot", [0, 0, 0.1]);
-    expect(b.x).toBeCloseTo(a.x, 2);
-    expect(b.z).toBeCloseTo(a.z, 2);
-    expect(c.x).toBeCloseTo(a.x, 2);
-    expect(c.z).toBeCloseTo(a.z, 2);
+    const clip = rig.build("pivot", MAN);
+    const start = effectorPivot(figureAt(clip, 0), "R");
+    for (const t of [0.25, 0.5, 0.75, 1]) {
+      const now = effectorPivot(figureAt(clip, t), "R");
+      expect(Math.hypot(now.x - start.x, now.z - start.z), `t=${t}`).toBeLessThan(0.01);
+    }
     // The hips end up on the opposite side of the planted foot.
-    const h0 = hipsAt(clip, 0);
-    const h1 = hipsAt(clip, 1);
-    expect(h1.x).toBeCloseTo(-h0.x + 2 * a.x, 2);
+    const [h0, h1] = [hipsAt(clip, 0), hipsAt(clip, 1)];
+    expect(Math.sign(h1.z - start.z)).toBe(-Math.sign(h0.z - start.z));
   });
 
-  it("hands can be contact points so a cartwheel keeps its palms on the floor", async () => {
-    const rig = new Rig(1, { hands: true }).at(0, { roll: -90, "armL.el": 180, "armL.az": 90 });
-    const clip = rig.build("hand", mixamoBoneName);
-    const palm = await worldPointAt(clip, 0.5, "leftHand", [0.04, 0, 0]);
-    expect(palm.y).toBeCloseTo(0, 5);
-    // Without hand contacts, the feet would be put on the floor and the hand would sink.
-    const sunk = new Rig(1).at(0, { roll: -90, "armL.el": 180, "armL.az": 90 }).build("sunk", mixamoBoneName);
-    const palm2 = await worldPointAt(sunk, 0.5, "leftHand", [0.04, 0, 0]);
-    expect(palm2.y).toBeLessThan(-0.01);
+  it("hands can be contact points so a cartwheel keeps its palms on the floor", () => {
+    const upsideDown = { roll: -180, "armL.el": 180, "armL.az": 90, "armR.el": 180, "armR.az": -90 };
+    const clip = new Rig(1, { hands: true }).at(0, upsideDown).pin("handL", 0, 1).build("hand", MAN);
+    const figure = figureAt(clip, 0.5);
+    expect(effectorHeight(figure, "handL")).toBeCloseTo(0, 2);
+    // The planted hand lies flat: the palm faces the floor.
+    const palm = new THREE.Vector3(0, -1, 0).applyQuaternion(figure.bones.leftHand.getWorldQuaternion(new THREE.Quaternion()));
+    expect(palm.y).toBeLessThan(-0.95);
+    expect(figure.bones.leftHand.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(WRIST, 2);
   });
 
-  it("flies on a parabola between grounded takeoff and landing, travelling the requested distance", () => {
+  it("maps authored moments to clip times: a slow start, a faster run-up and a shorter flight", () => {
     const rig = new Rig(2).pin("L", 0, 0.25).flight(0.25, 0.75, { travel: [0, 1] }).pin("L", 0.75, 1);
-    const clip = rig.build("jump", name);
-    const t0 = hipsAt(clip, 0.5);
-    const mid = hipsAt(clip, 1.0);
-    const t1 = hipsAt(clip, 1.5);
-    expect(t0.y).toBeCloseTo(0.95, 6);
-    expect(t1.y).toBeCloseTo(0.95, 6);
-    // 1 s of airtime: g*T^2/8 = 1.226 m above the takeoff height at the apex
-    expect(mid.y).toBeCloseTo(0.95 + (9.81 * 1 * 1) / 8, 2);
-    expect(mid.z).toBeCloseTo(0.5, 3);
-    expect(t1.z).toBeCloseTo(1, 3);
-    expect(hipsAt(clip, 2).z).toBeCloseTo(1, 3);
-    const custom = new Rig(2).flight(0.25, 0.75, { apex: 0.3 }).build("low", name);
-    expect(hipsAt(custom, 1.0).y).toBeCloseTo(1.25, 6);
+    rig.build("jump", MAN);
+    const [begin, half, takeoff, landing, end] = [0, 0.125, 0.25, 0.75, 1].map((u) => rig.clipTime(u));
+    expect(begin).toBe(0);
+    // The second half of the run-up takes less time than the first.
+    expect(takeoff - half).toBeLessThan(half - begin);
+    // One authored second in the air comes out as what a tricker can reach.
+    expect(landing - takeoff).toBeGreaterThan(0.6);
+    expect(landing - takeoff).toBeLessThan(0.9);
+    // After the landing, time runs as authored.
+    expect(end - landing).toBeCloseTo(0.5, 6);
+    expect(rig.clipDuration).toBeGreaterThanOrEqual(end + 0.6);
   });
 
   it("composes hip rotation as heading, tilted spin, pitch, roll and twist", () => {
@@ -196,27 +179,27 @@ describe("Rig", () => {
       "armR.az": -90,
       "armR.el": 180,
     });
-    const r = rig.localRotations(0);
-    const thigh = new THREE.Vector3(0, -1, 0).applyQuaternion(r.rightUpLeg);
-    expect(thigh.x).toBeCloseTo(-1, 6); // horizontal, out to the character's right
-    expect(thigh.y).toBeCloseTo(0, 6);
-    const shin = new THREE.Vector3(0, -1, 0).applyQuaternion(r.rightUpLeg.clone().multiply(r.rightLeg));
-    expect(shin.y).toBeCloseTo(-1, 6); // knee bent: shin hangs down
-    const upper = new THREE.Vector3(1, 0, 0).applyQuaternion(r.leftArm);
-    expect(upper.z).toBeCloseTo(1, 6); // left upper arm straight forward
-    const fore = new THREE.Vector3(1, 0, 0).applyQuaternion(r.leftArm.clone().multiply(r.leftForeArm));
-    expect(fore.y).toBeCloseTo(1, 6); // elbow flexed: forearm points up
-    const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(r.rightArm);
-    expect(right.y).toBeCloseTo(1, 6); // right arm overhead
+    const { bones, root } = makeFigure(MAN);
+    applyRotations(bones, rig.localRotations(0));
+    root.updateMatrixWorld(true);
+    const at = (k: BoneKey) => bones[k].getWorldPosition(new THREE.Vector3());
+    const direction = (from: BoneKey, to: BoneKey) => at(to).sub(at(from)).normalize().toArray().map((x) => +x.toFixed(6) + 0);
+    expect(direction("rightUpLeg", "rightLeg")).toEqual([-1, 0, 0]); // horizontal, out to the character's right
+    expect(direction("rightLeg", "rightFoot")).toEqual([0, -1, 0]); // knee bent: shin hangs down
+    expect(direction("leftArm", "leftForeArm")).toEqual([0, 0, 1]); // left upper arm straight forward
+    expect(direction("leftForeArm", "leftHand")[1]).toBeGreaterThan(0.95); // elbow flexed: forearm points up
+    expect(direction("rightArm", "rightForeArm")).toEqual([0, 1, 0]); // right arm overhead
   });
 
   it("includes key, pin and flight boundary times in the sampled tracks", () => {
-    const clip = new Rig(1, { fps: 10 }).at(0.333, { pitch: 5 }).pin("L", 0.111, 0.222).flight(0.444, 0.555).build("times", name);
+    const rig = new Rig(1, { fps: 10 }).at(0.333, { pitch: 5 }).pin("L", 0.111, 0.222).flight(0.444, 0.555);
+    const clip = rig.build("times", MAN);
     const times = Array.from(track(clip, "hips.quaternion").times);
     for (const t of [0.333, 0.111, 0.222, 0.444, 0.555]) {
-      expect(times.some((x) => Math.abs(x - t) < 1e-6), String(t)).toBe(true);
+      const at = rig.clipTime(t);
+      expect(times.some((x) => Math.abs(x - at) < 1e-5), String(t)).toBe(true);
     }
     expect(times[0]).toBe(0);
-    expect(times[times.length - 1]).toBe(1);
+    expect(times[times.length - 1]).toBeCloseTo(clip.duration, 6);
   });
 });

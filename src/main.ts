@@ -17,7 +17,11 @@ const app = document.getElementById("app");
 
 let loadPromise: Promise<typeof import("./app-main")> | null = null;
 function load() {
-  loadPromise ??= import("./app-main");
+  // The figure is part of what the title screen waits for; startApp() draws it.
+  loadPromise ??= import("./app-main").then(async (mod) => {
+    await mod.ready;
+    return mod;
+  });
   return loadPromise;
 }
 /** Fetch ahead of the click. A failure is reported by the click itself. */

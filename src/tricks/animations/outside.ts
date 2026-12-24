@@ -1,4 +1,3 @@
-import type * as THREE from "three";
 import { Rig, type Pose } from "../rig";
 import { cheatStep, turnOnLeftFoot } from "./kicks";
 import { armL, armR, armsDown, armsTight, armsWide, head, legL, legR, settle, stepDownBehind, torso } from "./poses";
@@ -55,7 +54,7 @@ function doublelegSetup(r: Rig, uDown: number, uSquat: number, uOff: number) {
 
 /** Raiz: right-foot takeoff, left heel drives up behind, body lays back and
  * spins over an axis tilted ~55° from vertical, lands on the left foot. */
-export function buildRaiz(): THREE.AnimationClip {
+export function buildRaiz(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   outsideStep(r);
@@ -112,13 +111,13 @@ export function buildRaiz(): THREE.AnimationClip {
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.89, 0.95, { heading: 360, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("raiz");
+  return r;
 }
 
 /** Gumbi: the raiz with hands, an arched cartwheel to the other side. The right
  * hand plants as the right foot leaves, the arched body passes upside down over
  * the hands, the left hand plants, then the left foot and the right foot land. */
-export function buildGumbi(): THREE.AnimationClip {
+export function buildGumbi(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -202,13 +201,13 @@ export function buildGumbi(): THREE.AnimationClip {
   settle(r, "R", 0.82, 0.89, { heading: 360, spin: 360 });
   r.at(0.82, { ...torso(5, 0, 0), ...head(0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("gumbi");
+  return r;
 }
 
 /** Sailor moon: a raiz whose right hand plants right before the right foot
  * leaves; the body tips over the hand into the raiz spin and lands on the left
  * foot like the raiz. */
-export function buildSailorMoon(): THREE.AnimationClip {
+export function buildSailorMoon(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -286,14 +285,14 @@ export function buildSailorMoon(): THREE.AnimationClip {
   settle(r, "R", 0.89, 0.95, { heading: 360, spin: 360 });
   r.at(0.89, { ...torso(5, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sailor-moon");
+  return r;
 }
 
 /** Touchdown raiz: a low raiz that lands into a deep crouch on the left leg.
  * Near the end of the spin the torso folds forward and the left hand reaches
  * the floor just before the left foot; the right leg stays up behind, ready to
  * backswing into a gainer or cork, and the hand pushes the chest back up. */
-export function buildTouchdownRaiz(): THREE.AnimationClip {
+export function buildTouchdownRaiz(): Rig {
   const D = 1.8;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -310,7 +309,7 @@ export function buildTouchdownRaiz(): THREE.AnimationClip {
   });
   // Lower and shorter than the plain raiz: the flight ends when the hand meets
   // the floor, with the body already folding over it.
-  r.flight(0.4, 0.72, { travel: [0.3, 0.3], apex: 0.35 });
+  r.flight(0.4, 0.72, { travel: [0.3, 0.3] });
   r.at(0.5, {
     heading: 230,
     spin: 115,
@@ -331,30 +330,31 @@ export function buildTouchdownRaiz(): THREE.AnimationClip {
     ...torso(-15, 0, 0),
     ...head(-25, 20),
   });
-  // Spotting the floor over the left shoulder, the arm reaches down.
+  // Spotting the floor over the left shoulder, the bent arm gets ready to reach down.
   r.at(0.67, {
     heading: 315,
     spin: 300,
     pitch: 30,
     ...legL(10, 15, 90),
     ...legR(-25, -20, 90),
-    ...armL(56, 70, 0),
-    ...armR(120, -60, 20),
+    ...armL(50, 60, 70),
+    ...armR(120, -80, 20),
     ...torso(15, 0, 0),
     ...head(-25, 25),
   });
+  r.at(0.697, { ...armL(66, 40, 85) });
   r.at(0.72, {
     heading: 335,
     spin: 345,
     pitch: 65,
     ...legL(50, 10, 100),
     ...legR(-25, -15, 90),
-    ...armL(89, 14, 0),
-    ...armR(110, -60, 20),
+    ...armL(89, 14, 25),
+    ...armR(100, -110, 20),
     ...torso(25, 0, 0),
     ...head(-20, 20),
   });
-  r.pin("handL", 0.72, 0.74);
+  r.pin("handL", 0.68, 0.76);
   r.at(0.745, {
     heading: 337,
     spin: 347,
@@ -362,7 +362,7 @@ export function buildTouchdownRaiz(): THREE.AnimationClip {
     ...legL(95, 10, 115),
     ...legR(-27, -15, 80),
     ...armL(110, 22, 8),
-    ...armR(100, -60, 25),
+    ...armR(90, -125, 25),
     ...torso(25, 0, 0),
     ...head(-20, 20),
   });
@@ -377,7 +377,7 @@ export function buildTouchdownRaiz(): THREE.AnimationClip {
     ...legL(70, 5, 80),
     ...legR(-30, -10, 55),
     ...armL(100, 60, 10),
-    ...armR(70, -60, 30),
+    ...armR(75, -110, 30),
     ...torso(20, 0, 0),
     ...head(-5, 10),
   });
@@ -392,13 +392,13 @@ export function buildTouchdownRaiz(): THREE.AnimationClip {
     ...torso(15, 0, 0),
     ...head(0, 0),
   });
-  return r.build("touchdown-raiz");
+  return r;
 }
 
 /** Sailor Moon Round: the Sailor Moon's right-hand plant and off-axis spin,
  * with a right-leg round kick as the body comes upright, then the left foot
  * lands with the kicking leg coming down after it. */
-export function buildSailorMoonRound(): THREE.AnimationClip {
+export function buildSailorMoonRound(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -428,23 +428,23 @@ export function buildSailorMoonRound(): THREE.AnimationClip {
   });
   r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
-  r.at(0.56, { heading: 245, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
+  r.at(0.56, { heading: 245, tilt: 68, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.64, { heading: 280, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
   // Chamber, then the round kick at the target as the spin finishes.
   r.at(0.71, { heading: 315, spin: 300, ...legL(30, 15, 20), ...legR(60, -60, 120, 60), ...armL(80, 90, 40), ...armR(80, -60, 60), ...torso(-5, 5, 0), ...head(-10, 0) });
-  r.at(0.77, { heading: 345, spin: 340, ...legL(35, 15, 30), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.77, { heading: 345, spin: 340, ...legL(35, 15, 30), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.84, { heading: 365, spin: 360, ...legL(25, 8, 25), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, 0) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 372, spin: 360 });
   r.at(0.9, { ...torso(6, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("sailor-moon-round");
+  return r;
 }
 
 /** Spyder Twist: the Spyder's step and flat, chest-down spin, with an extra
  * twist about the body's long axis (arms pulled in, as in the Butterfly Twist)
  * before the left foot lands. */
-export function buildSpyderTwist(): THREE.AnimationClip {
+export function buildSpyderTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   outsideStep(r);
@@ -458,7 +458,7 @@ export function buildSpyderTwist(): THREE.AnimationClip {
     ...torso(5, 0, -10),
     ...head(-30, -20),
   });
-  r.flight(0.4, 0.82, { travel: [-0.35, -0.3], apex: 0.55 });
+  r.flight(0.4, 0.82, { travel: [-0.35, -0.3] });
   r.at(0.5, { heading: 320, pitch: 80, twist: 0, ...legL(-30, 40, 10), ...legR(-10, -40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   // The extra twist: legs together, arms pulled in.
   r.at(0.58, { heading: 375, pitch: 80, twist: 140, ...legL(-10, 8, 5), ...legR(-10, -8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
@@ -470,13 +470,13 @@ export function buildSpyderTwist(): THREE.AnimationClip {
   settle(r, "R", 0.88, 0.94, { heading: 520, pitch: 0, twist: 360 });
   r.at(0.88, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("spyder-twist");
+  return r;
 }
 
 /** Sideswipe: raiz takeoff with the left leg swung up straight, the body
  * inverts further than a raiz, then the right leg swipes over the top (round
  * kick) and the character lands on it (hyper). */
-export function buildSideswipe(): THREE.AnimationClip {
+export function buildSideswipe(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   outsideStep(r);
@@ -491,7 +491,7 @@ export function buildSideswipe(): THREE.AnimationClip {
     ...torso(-25, 0, 0),
     ...head(-25, 10),
   });
-  r.flight(0.4, 0.82, { travel: [0.3, 0.3], apex: 0.55 });
+  r.flight(0.4, 0.82, { travel: [0.3, 0.3] });
   r.at(0.52, {
     heading: 220,
     spin: 110,
@@ -533,15 +533,15 @@ export function buildSideswipe(): THREE.AnimationClip {
   });
   r.pin("R", 0.82, 1);
   // Finish the turn with the left foot still up, then set it down behind and hold.
-  r.at(0.88, { heading: 365, spin: 360, ...legR(22, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 365, spin: 360, ...legR(22, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 365, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sideswipe");
+  return r;
 }
 
 /** Doubleleg (armada dupla): two-foot takeoff, torso winds and lays back while
  * both legs, together and piked, swing around in a V; lands on both feet. */
-export function buildDoubleleg(): THREE.AnimationClip {
+export function buildDoubleleg(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
@@ -602,12 +602,12 @@ export function buildDoubleleg(): THREE.AnimationClip {
   r.pin("L", 0.78, 1);
   // Both feet are down: keep their spacing and only soften the knees.
   r.at(1, { heading: 360, spin: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("double-leg");
+  return r;
 }
 
 /** Doubleleg Twist: the Doubleleg's takeoff and V, then the legs come down,
  * the arms wrap in for an extra twist, and it lands in complete (left foot). */
-export function buildDoublelegTwist(): THREE.AnimationClip {
+export function buildDoublelegTwist(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
@@ -628,7 +628,7 @@ export function buildDoublelegTwist(): THREE.AnimationClip {
     ...torso(-10, 0, 35),
     ...head(-10, 40),
   });
-  r.flight(0.34, 0.82, { travel: [0.1, 0.1], apex: 0.55 });
+  r.flight(0.34, 0.82, { travel: [0.1, 0.1] });
   r.at(0.44, {
     heading: 170,
     spin: 110,
@@ -683,12 +683,12 @@ export function buildDoublelegTwist(): THREE.AnimationClip {
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.87, 0.93, { heading: 360, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("doubleleg-twist");
+  return r;
 }
 
 /** Spyder: raiz-style step, then a chest-down flat spin like a butterfly kick
  * (left leg leads up behind, takeoff from the right foot, land on the left). */
-export function buildSpyder(): THREE.AnimationClip {
+export function buildSpyder(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   outsideStep(r);
@@ -741,12 +741,12 @@ export function buildSpyder(): THREE.AnimationClip {
   settle(r, "R", 0.87, 0.93, { heading: 520, pitch: 0 });
   r.at(0.87, { ...torso(10, 0, 0) });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("spider");
+  return r;
 }
 
 /** Side flip: two-footed takeoff with the arms thrown up and across, a tucked
  * flip to the left side (about the forward axis), landing on both feet. */
-export function buildSideFlip(): THREE.AnimationClip {
+export function buildSideFlip(): Rig {
   const D = 1.6;
   const r = new Rig(D);
   const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
@@ -763,12 +763,12 @@ export function buildSideFlip(): THREE.AnimationClip {
   r.at(0.8, { roll: -360, ...land, ...armsWide, ...torso(10, 0, 0), ...head(0, 0, 0) });
   r.pin("L", 0.8, 1);
   r.at(1, { roll: -360, ...land, ...armsDown, ...torso(5, 0, 0), ...head(0, 0, 0) });
-  return r.build("side-flip");
+  return r;
 }
 
 /** Sideflip Round: the side flip with a right-leg round kick as the body comes
  * upright; the left foot lands first and the kicking leg is set down after it. */
-export function buildSideflipRound(): THREE.AnimationClip {
+export function buildSideflipRound(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
@@ -782,16 +782,16 @@ export function buildSideflipRound(): THREE.AnimationClip {
   r.at(0.57, { roll: -265, ...legL(100, 5, 110), ...legR(100, -5, 110), ...armsTight, ...torso(25, 10, 0), ...head(10, 0, -20) });
   // Chamber, then the round kick as the body comes upright.
   r.at(0.66, { roll: -315, ...legL(40, 8, 40), ...legR(60, -60, 120, 60), ...armL(80, 90, 40), ...armR(80, -60, 60), ...torso(-5, 5, 0), ...head(-10, 0, -5) });
-  r.at(0.74, { roll: -345, ...legL(35, 8, 30), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0, 0) });
+  r.at(0.74, { roll: -345, ...legL(35, 8, 30), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0, 0) });
   r.at(0.82, { roll: -360, ...legL(25, 8, 25), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, 0, 0) });
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.88, 0.94, { roll: -360 }, 8);
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sideflip-round");
+  return r;
 }
 
 /** Double Sideflip: two side flips in one jump, held in a tight tuck. */
-export function buildDoubleSideflip(): THREE.AnimationClip {
+export function buildDoubleSideflip(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   const squat = { ...legL(22, 8, 45, 0, -23), ...legR(22, -8, 45, 0, -23) };
@@ -801,7 +801,7 @@ export function buildDoubleSideflip(): THREE.AnimationClip {
   r.pin("L", 0, 0.28);
   r.at(0.14, { ...squat, ...armL(40, 130, 20), ...armR(70, -30, 30), ...torso(15, -10, 0), ...head(0, 0, 10) });
   r.at(0.28, { roll: -10, ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35), ...armL(160, 60, 10), ...armR(170, -60, 10), ...torso(-5, 10, 0), ...head(-10, 0, -15) });
-  r.flight(0.28, 0.82, { travel: [0.45, 0], apex: 0.95 });
+  r.flight(0.28, 0.82, { travel: [0.45, 0] });
   r.at(0.36, { roll: -110, ...legL(100, 5, 120), ...legR(100, -5, 120), ...armsTight, ...torso(25, 15, 0), ...head(15, 0, -25) });
   r.at(0.44, { roll: -235, ...tuck, ...armsTight, ...torso(30, 20, 0), ...head(20, 0, -35) });
   r.at(0.52, { roll: -365, ...tuck, ...armsTight, ...torso(30, 20, 0), ...head(20, 0, -35) });
@@ -811,12 +811,12 @@ export function buildDoubleSideflip(): THREE.AnimationClip {
   r.at(0.82, { roll: -720, ...land, ...armsWide, ...torso(10, 0, 0), ...head(0, 0, 0) });
   r.pin("L", 0.82, 1);
   r.at(1, { roll: -720, ...land, ...armsDown, ...torso(5, 0, 0), ...head(0, 0, 0) });
-  return r.build("double-sideflip");
+  return r;
 }
 
 /** Doubleleg Twist Round: the doubleleg twist with a right-leg round kick once
  * the twist is done, before the left foot lands. */
-export function buildDoublelegTwistRound(): THREE.AnimationClip {
+export function buildDoublelegTwistRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
@@ -824,24 +824,24 @@ export function buildDoublelegTwistRound(): THREE.AnimationClip {
   doublelegSetup(r, 0.17, 0.26, 0.34);
   r.at(0.18, { ...armL(45, 10, 20), ...armR(60, -140, 20), ...torso(15, 0, -35), ...head(5, -20) });
   r.at(0.34, { tilt: 25, spin: 0, twist: 0, ...armL(150, 90, 10), ...armR(130, -30, 20), ...torso(-10, 0, 35), ...head(-10, 40) });
-  r.flight(0.34, 0.85, { travel: [0.1, 0.1], apex: 0.55 });
+  r.flight(0.34, 0.85, { travel: [0.1, 0.1] });
   r.at(0.44, { heading: 170, spin: 110, ...legL(75, 5, 10), ...legR(75, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   r.at(0.52, { heading: 230, spin: 200, twist: 0, ...legL(100, 5, 5), ...legR(100, -5, 5), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(20, 0, 10), ...head(0, 10) });
   r.at(0.6, { heading: 285, spin: 285, twist: 170, ...legL(40, 5, 10), ...legR(40, -5, 10), ...armsTight, ...torso(5, 0, 0), ...head(0, 30) });
   r.at(0.67, { heading: 325, spin: 330, twist: 330, ...legL(20, 5, 15), ...legR(25, -5, 15), ...armsTight, ...torso(5, 0, 0), ...head(0, 20) });
   // Chamber, then the round kick once the twist is done.
   r.at(0.72, { heading: 345, spin: 355, twist: 360, ...legL(30, 10, 30), ...legR(60, -60, 120, 60), ...armL(80, 90, 40), ...armR(80, -60, 60), ...torso(-5, 5, 0), ...head(-10, 0) });
-  r.at(0.78, { heading: 360, spin: 360, ...legL(35, 10, 30), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.78, { heading: 360, spin: 360, ...legL(35, 10, 30), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.85, { heading: 370, spin: 360, twist: 360, ...legL(25, 10, 25), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, 0) });
   r.pin("L", 0.85, 1);
   settle(r, "R", 0.91, 0.97, { heading: 375, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("doubleleg-twist-round");
+  return r;
 }
 
 /** Doubleleg X-Out: the doubleleg with an x-out (split) at the top of the jump
  * in place of the legs-together V; both feet land. */
-export function buildDoublelegXOut(): THREE.AnimationClip {
+export function buildDoublelegXOut(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
@@ -858,12 +858,12 @@ export function buildDoublelegXOut(): THREE.AnimationClip {
   r.pin("L", 0.78, 1);
   // Both feet are down: keep their spacing and only soften the knees.
   r.at(1, { heading: 360, spin: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("doubleleg-x-out");
+  return r;
 }
 
 /** Doubleleg Sidekick: the doubleleg, turning on into a right-leg side kick
  * at the target (side on) before the left foot lands. */
-export function buildDoublelegSidekick(): THREE.AnimationClip {
+export function buildDoublelegSidekick(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 15), ...legR(0, -15) });
@@ -877,22 +877,22 @@ export function buildDoublelegSidekick(): THREE.AnimationClip {
   r.at(0.64, { heading: 330, spin: 300, ...legL(60, 5, 20), ...legR(60, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(0, 20) });
   // Chamber to the side, then the side kick with the right side to the target.
   r.at(0.7, { heading: 400, spin: 350, ...legL(40, 10, 40), ...legR(90, -80, 125), ...armL(60, 60, 60), ...armR(60, -40, 80), ...torso(0, 10, 0), ...head(0, -50) });
-  r.at(0.76, { heading: 450, spin: 360, ...legL(30, 10, 50), ...legR(110, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
+  r.at(0.76, { heading: 450, spin: 360, ...legL(30, 10, 50), ...legR(112, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
   r.at(0.82, { heading: 470, spin: 360, ...legL(20, 5, 30), ...legR(45, -40, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, -20) });
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.88, 0.94, { heading: 480, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("doubleleg-sidekick");
+  return r;
 }
 
 /** Spyder Twist Round: the spyder twist with a right-leg round kick as the
  * body comes up after the twist, before the left foot lands. */
-export function buildSpyderTwistRound(): THREE.AnimationClip {
+export function buildSpyderTwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   outsideStep(r);
   r.at(0.4, { heading: 230, pitch: 75, twist: 0, ...legR(80, -10, 10, 0, 35), ...legL(-25, 30, 10), ...armsWide, ...torso(5, 0, -10), ...head(-30, -20) });
-  r.flight(0.4, 0.86, { travel: [-0.35, -0.3], apex: 0.55 });
+  r.flight(0.4, 0.86, { travel: [-0.35, -0.3] });
   r.at(0.5, { heading: 320, pitch: 80, twist: 0, ...legL(-30, 40, 10), ...legR(-10, -40, 10), ...armsWide, ...torso(-10, 0, 0), ...head(-30, 0) });
   // The extra twist: legs together, arms pulled in.
   r.at(0.57, { heading: 370, pitch: 80, twist: 140, ...legL(-10, 8, 5), ...legR(-10, -8, 5), ...armsTight, ...torso(-5, 0, 0), ...head(-15, 0) });
@@ -905,13 +905,13 @@ export function buildSpyderTwistRound(): THREE.AnimationClip {
   r.pin("L", 0.86, 1);
   settle(r, "R", 0.91, 0.96, { heading: 520, pitch: 0, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("spyder-twist-round");
+  return r;
 }
 
 /** Sailor Moon Doubleleg: the sailor moon's hand plant and tilted spin,
  * finished with a doubleleg: both legs swing round together, straight, before
  * both feet land. */
-export function buildSailorMoonDoubleleg(): THREE.AnimationClip {
+export function buildSailorMoonDoubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -923,7 +923,7 @@ export function buildSailorMoonDoubleleg(): THREE.AnimationClip {
   r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
   r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
-  r.at(0.56, { heading: 245, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
+  r.at(0.56, { heading: 245, tilt: 68, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.64, { heading: 280, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
   // The doubleleg: both legs fold up together, then swing round straight as one.
   r.at(0.71, { heading: 315, spin: 300, ...legL(70, 10, 60), ...legR(70, -10, 60), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 10), ...head(-10, 10) });
@@ -932,12 +932,12 @@ export function buildSailorMoonDoubleleg(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   // Both feet are down: keep their spacing and only soften the knees.
   r.at(1, { heading: 360, spin: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("sailor-moon-doubleleg");
+  return r;
 }
 
 /** Sailor Moon Doubleleg Twist: the sailor moon doubleleg with a full twist
  * after the doubleleg, legs together and arms in, before both feet land. */
-export function buildSailorMoonDoublelegTwist(): THREE.AnimationClip {
+export function buildSailorMoonDoublelegTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   outsideStep(r);
@@ -949,23 +949,23 @@ export function buildSailorMoonDoublelegTwist(): THREE.AnimationClip {
   r.at(0.45, { heading: 205, spin: 100, ...legL(-50, 20, 75), ...legR(5, -10, 10, 0, 35), ...armR(98, -121, 0), ...torso(-20, 0, 0), ...head(-25, 10) });
   r.at(0.47, { heading: 215, spin: 120, ...legL(-45, 20, 30), ...legR(-10, -15, 10), ...armR(120, -110, 10) });
   r.flight(0.47, 0.84, { travel: [0.3, 0.3] });
-  r.at(0.56, { heading: 245, spin: 175, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
-  r.at(0.64, { heading: 280, spin: 225, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
-  r.at(0.68, { heading: 310, spin: 300, ...legL(70, 10, 60), ...legR(70, -10, 60), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 10), ...head(-10, 10) });
-  r.at(0.72, { heading: 335, spin: 350, ...legL(115, 5, 5), ...legR(115, -5, 5), ...armsWide, ...torso(0, 0, 0), ...head(0, 0) });
+  r.at(0.55, { heading: 245, tilt: 68, spin: 190, ...legL(-40, 20, 15), ...legR(-15, -20, 10), ...armL(90, 160, 10), ...armR(170, -30, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
+  r.at(0.61, { heading: 275, spin: 250, ...legL(-20, 30, 10), ...legR(-30, -30, 10), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-20, 0, 0), ...head(-20, 0) });
+  r.at(0.65, { heading: 300, spin: 310, ...legL(70, 10, 60), ...legR(70, -10, 60), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 10), ...head(-10, 10) });
+  r.at(0.69, { heading: 330, spin: 350, ...legL(115, 5, 5), ...legR(115, -5, 5), ...armsWide, ...torso(0, 0, 0), ...head(0, 0) });
   // The twist: legs together, arms in, a full turn about the long axis.
-  r.at(0.78, { heading: 480, spin: 360, ...legL(30, 5, 20), ...legR(30, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(0, 0) });
-  r.at(0.84, { heading: 700, spin: 360, ...legL(30, 10, 40), ...legR(30, -10, 40), ...armsWide, ...torso(15, 0, 0), ...head(5, 0) });
+  r.at(0.755, { heading: 500, spin: 360, ...legL(20, 5, 20), ...legR(30, -5, 20), ...armsTight, ...torso(5, 0, 0), ...head(0, 0) });
+  r.at(0.84, { heading: 720, spin: 360, ...legL(30, 10, 40), ...legR(30, -10, 40), ...armsWide, ...torso(15, 0, 0), ...head(5, 0) });
   r.pin("L", 0.84, 1);
   // Both feet are down: keep their spacing and only soften the knees.
-  r.at(1, { heading: 700, spin: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("sailor-moon-doubleleg-twist");
+  r.at(1, { heading: 720, spin: 360, ...legL(30, 10, 45), ...legR(30, -10, 45), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
+  return r;
 }
 
 /** Cheat 720 Twist (Raiz Twist): the raiz with a full twist about the body's
  * long axis while it lies flat on the tilted spin, legs together and arms
  * pulled in, before the left foot lands. */
-export function buildCheat720Twist(): THREE.AnimationClip {
+export function buildCheat720Twist(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   outsideStep(r);
@@ -981,7 +981,7 @@ export function buildCheat720Twist(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("cheat-720-twist");
+  return r;
 }
 
 /** The sailor moon up to the right hand letting go: step, lean over the right
@@ -1000,7 +1000,7 @@ function sailorMoonEntry(r: Rig) {
 /** Sailor Moon Twist: the sailor moon with a full twist about the body's long
  * axis while it lies flat on the tilted spin, legs together and arms pulled
  * in, before the left foot lands (as in the cheat 720 twist). */
-export function buildSailorMoonTwist(): THREE.AnimationClip {
+export function buildSailorMoonTwist(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   sailorMoonEntry(r);
@@ -1016,13 +1016,13 @@ export function buildSailorMoonTwist(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sailor-moon-twist");
+  return r;
 }
 
 /** Sailor Moon Hyperhook (Sailor 7): the sailor moon whose tilted spin ends a
  * little early, then the left leg chambers out to the side and hooks at the
  * target, and the right foot lands first (hyper) with the kicking leg down last. */
-export function buildSailorMoonHyperhook(): THREE.AnimationClip {
+export function buildSailorMoonHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   sailorMoonEntry(r);
@@ -1035,16 +1035,16 @@ export function buildSailorMoonHyperhook(): THREE.AnimationClip {
   r.at(0.75, { heading: 268, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.84, { heading: 335, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 360, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sailor-moon-hyperhook");
+  return r;
 }
 
 /** Raiz Hyperhook (Windex): the raiz whose tilted spin ends a little early,
  * then the left leg chambers out to the side and hooks at the target (an
  * inverted cheat 720), and the right foot lands first (hyper). */
-export function buildRaizHyperhook(): THREE.AnimationClip {
+export function buildRaizHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   outsideStep(r);
@@ -1058,16 +1058,16 @@ export function buildRaizHyperhook(): THREE.AnimationClip {
   r.at(0.75, { heading: 268, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.84, { heading: 335, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 355, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 360, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("raiz-hyperhook");
+  return r;
 }
 
 /** Sailor Moon Hawkeye: the sailor moon whose tilted spin ends a little early;
  * then the right (round) leg, chambered across the front, hooks against the
  * spin, sweeping out straight to the right side heel first; the left foot lands. */
-export function buildSailorMoonHawkeye(): THREE.AnimationClip {
+export function buildSailorMoonHawkeye(): Rig {
   const D = 1.9;
   const r = new Rig(D, { hands: true });
   sailorMoonEntry(r);
@@ -1083,13 +1083,13 @@ export function buildSailorMoonHawkeye(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 405, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("sailor-moon-hawkeye");
+  return r;
 }
 
 /** Cheat 720 Twist Round (Raiz Twist Round): the raiz twist, then a right-leg
  * round kick at the target as the body comes upright (a laid-back cheat 900),
  * before the left foot lands. */
-export function buildCheat720TwistRound(): THREE.AnimationClip {
+export function buildCheat720TwistRound(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   outsideStep(r);
@@ -1108,17 +1108,17 @@ export function buildCheat720TwistRound(): THREE.AnimationClip {
   r.pin("L", 0.86, 1);
   settle(r, "R", 0.91, 0.96, { heading: 390, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("cheat-720-twist-round");
+  return r;
 }
 
 /** Snapu: the sideswipe's right-leg kick, then one more twist before the left
  * foot lands (complete), the right set down after. */
-export function buildSnapu(): THREE.AnimationClip {
+export function buildSnapu(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   outsideStep(r);
   r.at(0.4, { heading: 190, tilt: 75, spin: 0, twist: 0, ...legL(-45, 15, 0), ...legR(5, 0, 5, 0, 35), ...armL(60, 170, 10), ...armR(170, -60, 10), ...torso(-25, 0, 0), ...head(-25, 10) });
-  r.flight(0.4, 0.84, { travel: [0.3, 0.3], apex: 0.55 });
+  r.flight(0.4, 0.84, { travel: [0.3, 0.3] });
   r.at(0.5, { heading: 220, spin: 110, twist: 0, ...legL(-70, 20, 0), ...legR(-15, -15, 20), ...armL(100, 160, 10), ...armR(170, -40, 10), ...torso(-25, 0, 0), ...head(-25, 0) });
   r.at(0.57, { heading: 255, spin: 190, twist: 0, ...legL(-40, 20, 70), ...legR(35, -30, 40), ...armL(120, 120, 10), ...armR(140, -60, 10), ...torso(-15, 0, 0), ...head(-20, 0) });
   r.at(0.64, { heading: 290, spin: 245, twist: 0, ...legL(0, 25, 90), ...legR(110, -10, 5), ...armL(90, 90, 20), ...armR(90, -90, 20), ...torso(0, 0, 0), ...head(-10, 0) });
@@ -1129,7 +1129,7 @@ export function buildSnapu(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, spin: 360, twist: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("snapu");
+  return r;
 }
 
 /** The lotus swing: the right leg swings through off the left foot and the body
@@ -1140,14 +1140,14 @@ function lotusEntry(r: Rig, uLand: number) {
   r.pin("L", 0, 0.36);
   r.at(0.2, { heading: 15, ...legL(25, 5, 35), ...legR(45, -5, 50), ...armL(45, 10, 20), ...armR(50, -150, 20), ...torso(10, 0, -25), ...head(0, -10) });
   r.at(0.36, { heading: 40, tilt: 40, spin: 0, ...legL(0, 5, 5, 0, 35), ...legR(100, -5, 5), ...armL(160, 80, 10), ...armR(140, -40, 15), ...torso(-10, 0, 25), ...head(-15, 30) });
-  r.flight(0.36, uLand, { travel: [0.3, 0.3], apex: 0.55 });
+  r.flight(0.36, uLand, { travel: [0.3, 0.3] });
   r.at(0.47, { heading: 120, spin: 110, ...legL(75, 5, 10), ...legR(100, -5, 10), ...armL(110, 60, 10), ...armR(110, -60, 10), ...torso(10, 0, 20), ...head(-10, 20) });
   r.at(0.57, { heading: 200, spin: 200, ...legL(100, 5, 5), ...legR(100, -5, 5), ...armL(100, 20, 10), ...armR(100, -20, 10), ...torso(20, 0, 10), ...head(0, 10) });
 }
 
 /** Lotus Doubleleg: the lotus swing with the piked legs carried round, landing
  * on both feet. */
-export function buildLotusDoubleleg(): THREE.AnimationClip {
+export function buildLotusDoubleleg(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   lotusEntry(r, 0.8);
@@ -1156,12 +1156,12 @@ export function buildLotusDoubleleg(): THREE.AnimationClip {
   r.at(0.8, { heading: 360, spin: 360, ...stance, ...armsWide, ...torso(15, 0, 0), ...head(5, 0) });
   r.pin("L", 0.8, 1);
   r.at(1, { heading: 360, spin: 360, ...stance, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("lotus-doubleleg");
+  return r;
 }
 
 /** Lotus Shuriken: the lotus doubleleg with the left leg peeling off into an
  * outside crescent and landing first (complete), the right set down after. */
-export function buildLotusShuriken(): THREE.AnimationClip {
+export function buildLotusShuriken(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   lotusEntry(r, 0.84);
@@ -1172,12 +1172,12 @@ export function buildLotusShuriken(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 360, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("lotus-shuriken");
+  return r;
 }
 
 /** Lotus Doubleleg Hyperhook: the lotus doubleleg landing in a hyperhook: the
  * left leg hooks and the right foot lands first, the left set down behind. */
-export function buildLotusDoublelegHyperhook(): THREE.AnimationClip {
+export function buildLotusDoublelegHyperhook(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   lotusEntry(r, 0.84);
@@ -1185,8 +1185,8 @@ export function buildLotusDoublelegHyperhook(): THREE.AnimationClip {
   r.at(0.73, { heading: 310, spin: 335, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.84, { heading: 345, spin: 360, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 360, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 360, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.93, 0.97, { heading: 360, spin: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("lotus-doubleleg-hyperhook");
+  return r;
 }

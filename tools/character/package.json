@@ -1,0 +1,17 @@
+{
+  "name": "tricking-3d-character",
+  "private": true,
+  "type": "module",
+  "description": "Builds the figures in src/character/models. Not part of the app build.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}

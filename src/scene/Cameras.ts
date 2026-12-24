@@ -3,13 +3,14 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export type CameraMode = "front" | "side" | "top" | "free";
 
-const TARGET = new THREE.Vector3(0, 1.0, 0);
+/** Looking a little above the hips leaves room for the feet, which pass almost three metres up in the highest flips. */
+const TARGET = new THREE.Vector3(0, 1.25, 0);
 
 const PRESETS: Record<CameraMode, THREE.Vector3> = {
-  front: new THREE.Vector3(0, 1.4, 5),
-  side: new THREE.Vector3(5, 1.4, 0),
+  front: new THREE.Vector3(0, 1.65, 5),
+  side: new THREE.Vector3(5, 1.65, 0),
   top: new THREE.Vector3(0.001, 6, 0.001),
-  free: new THREE.Vector3(3.5, 2.2, 3.5),
+  free: new THREE.Vector3(3.5, 2.45, 3.5),
 };
 
 export class Cameras {

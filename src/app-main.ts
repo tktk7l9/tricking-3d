@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Stage } from "./scene/Stage";
 import { Cameras } from "./scene/Cameras";
 import { Character } from "./character/Character";
+import { loadFigure, plainFigure } from "./character/figures";
 import { AnimationPlayer } from "./character/AnimationPlayer";
 import { AxisOverlay } from "./analysis/AxisOverlay";
 import { ComTracer } from "./analysis/ComTracer";
@@ -11,26 +12,30 @@ import { TrickPicker } from "./ui/TrickPicker";
 import { Timeline } from "./ui/Timeline";
 import { InfoPanel } from "./ui/InfoPanel";
 import { CameraSwitcher, OverlaySwitcher } from "./ui/CameraSwitcher";
+import { FigureSwitcher } from "./ui/FigureSwitcher";
 import { DEFAULT_TRICK_ID, TRICKS, getTrick } from "./tricks/catalog";
 import { hashForTrick, trickIdFromHash, trickIdOnHashChange } from "./lib/hash";
 import { sceneLabel } from "./lib/labels";
 import { STILL, buildFollowPath, followOffsetAt, type FollowPath } from "./lib/follow";
+import { loadFigureId, saveFigureId, type FigureId } from "./lib/figure";
 import { MODELLED_SPIN, loadSpin, saveSpin, trickForSpin } from "./lib/handedness";
 import { escapeHtml, phraseHtml } from "./lib/phrases";
 import { isTap, type PressPoint } from "./lib/tap";
 import { PanelTabs } from "./ui/PanelTabs";
 
-/** URL of the optional skinned character, set at build time only when public/models/character.glb exists. */
-const CHARACTER_GLB = typeof __CHARACTER_GLB__ === "string" ? __CHARACTER_GLB__ : "";
+/** The figure starts loading with this module, which main.ts fetches ahead of
+ * the click when it can. Without its model, a plain one performs the tricks. */
+export const ready = loadFigure(loadFigureId()).catch((e) => {
+  console.warn("The figure could not be loaded; showing the plain one instead:", e);
+  return plainFigure();
+});
 
 export async function startApp() {
   const canvas = document.getElementById("canvas") as HTMLCanvasElement;
   const stage = new Stage(canvas);
   const cameras = new Cameras(canvas);
 
-  // The procedural humanoid unless a GLB was bundled; a deploy without one
-  // doesn't request it (no 404 in the console).
-  const character = await Character.load(CHARACTER_GLB || undefined);
+  const character = new Character(await ready);
   stage.scene.add(character.root);
 
   const player = new AnimationPlayer(character);
@@ -57,6 +62,8 @@ export async function startApp() {
     showCom: true,
     showAnnotations: true,
     spin: loadSpin(),
+    figure: character.figure.id,
+    figureStatus: character.figure.id ? "shown" : "failed",
   });
 
   // Build HUD title (current trick name). It is the page's h1 once the title
@@ -73,6 +80,7 @@ export async function startApp() {
   new InfoPanel(document.getElementById("info")!, state);
   new CameraSwitcher(document.getElementById("hud-camera")!, state);
   new OverlaySwitcher(document.getElementById("hud-overlays")!, state);
+  new FigureSwitcher(document.getElementById("hud-figure")!, state);
   new PanelTabs(document.getElementById("panel-tabs")!, document.getElementById("app")!);
 
   // Camera follow for tricks that travel (SHIG 59: the body stays in view).
@@ -91,7 +99,7 @@ export async function startApp() {
   const applySpin = () => {
     const spin = state.get("spin");
     const meta = trickForSpin(getTrick(state.get("trickId")), spin);
-    character.root.scale.x = spin === MODELLED_SPIN ? 1 : -1;
+    character.setMirrored(spin !== MODELLED_SPIN);
     canvas.setAttribute("aria-label", sceneLabel(meta, spin));
     annotations.setTrick(meta);
     comTracer.bake();
@@ -110,7 +118,35 @@ export async function startApp() {
     updateLabelKeepOut();
   };
 
+  // Another figure keeps the trick, the moment and the speed. The present one
+  // stays until its model has arrived.
+  const applyFigure = async (id: FigureId | null) => {
+    if (id === null || id === character.figure.id) {
+      state.set("figureStatus", "shown");
+      return;
+    }
+    state.set("figureStatus", "loading");
+    const figure = await loadFigure(id).catch((e) => {
+      console.warn(`The figure "${id}" could not be loaded:`, e);
+      return null;
+    });
+    if (state.get("figure") !== id) return; // another one was asked for meanwhile
+    if (!figure) {
+      state.set("figure", character.figure.id);
+      state.set("figureStatus", "failed");
+      return;
+    }
+    const time = player.getTime();
+    character.wear(figure);
+    player.loadTrick(state.get("trickId"));
+    player.setTime(time);
+    applySpin();
+    state.set("figureStatus", "shown");
+    saveFigureId(id);
+  };
+
   state.subscribe("trickId", applyTrick, true);
+  state.subscribe("figure", applyFigure);
   state.subscribe("spin", applySpin);
   state.subscribe("spin", saveSpin);
   const syncHash = (id: string) => {
@@ -164,7 +200,7 @@ export async function startApp() {
   // Labels in the 3D view stay clear of the controls drawn over it (SHIG 85).
   function updateLabelKeepOut() {
     const base = canvas.getBoundingClientRect();
-    const controls = [titleBlock, document.getElementById("hud-camera"), document.getElementById("hud-overlays")];
+    const controls = [titleBlock, ...["hud-camera", "hud-overlays", "hud-figure"].map((id) => document.getElementById(id))];
     annotations.setBlockedAreas(
       controls
         .map((el) => el?.getBoundingClientRect())
@@ -195,7 +231,7 @@ export async function startApp() {
   const wake = () => {
     drawUntil = performance.now() + SETTLE_MS;
   };
-  for (const key of ["trickId", "time", "playing", "cameraMode", "showAxis", "showCom", "showAnnotations", "spin"] as const) {
+  for (const key of ["trickId", "time", "playing", "cameraMode", "showAxis", "showCom", "showAnnotations", "spin", "figureStatus"] as const) {
     state.subscribe(key, wake);
   }
   for (const type of ["pointerdown", "pointermove", "pointerup", "wheel", "webglcontextrestored"]) {
@@ -225,6 +261,7 @@ export async function startApp() {
     cameras.update();
     cameras.camera.updateMatrixWorld();
     axisOverlay.follow();
+    stage.light(axisOverlay.group.position);
     annotations.highlightAt(player.getTime());
     annotations.updateLayout(dt, reduceMotion);
 
@@ -234,7 +271,7 @@ export async function startApp() {
     }
     timeline.syncFromTime(player.getTime());
 
-    stage.renderer.render(stage.scene, cameras.camera);
+    stage.render(cameras.camera, cameras.controls.target);
   };
   tick();
 }

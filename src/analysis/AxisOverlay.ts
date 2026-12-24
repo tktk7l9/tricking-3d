@@ -24,7 +24,7 @@ export class AxisOverlay {
     this.character = character;
     this.group = new THREE.Group();
     this.primary = makeArrow(AXIS_COLOR.primary, 1.0);
-    this.twist = makeArrow(AXIS_COLOR.twist, 0.85);
+    this.twist = makeArrow(AXIS_COLOR.twist, 1.1);
     this.group.add(this.primary);
     this.group.add(this.twist);
   }
@@ -46,15 +46,10 @@ export class AxisOverlay {
     this.twist.visible = v && this.hasTwist;
   }
 
-  /** Anchor the arrow group to the character hips each frame. */
+  /** Put the arrows through the centre of mass, the point a body in the air turns around, turned with the hips. */
   follow() {
-    const hips = this.character.bones.hips;
-    const pos = new THREE.Vector3();
-    const quat = new THREE.Quaternion();
-    hips.getWorldPosition(pos);
-    hips.getWorldQuaternion(quat);
-    this.group.position.copy(pos);
-    this.group.quaternion.copy(quat);
+    this.character.getCentreOfMass(this.group.position);
+    this.character.bones.hips.getWorldQuaternion(this.group.quaternion);
   }
 }
 
@@ -67,7 +62,7 @@ function makeArrow(color: number, length: number): THREE.ArrowHelper {
     length * 0.18,
     length * 0.1,
   );
-  (a.line.material as THREE.LineBasicMaterial).linewidth = 2;
+  for (const part of [a.line, a.cone]) (part.material as THREE.Material).toneMapped = false;
   return a;
 }
 

@@ -46,7 +46,7 @@ const OVERLAY_BUTTONS: {
   swatch: string;
 }[] = [
   { key: "showAxis", label: "軸表示", hint: "赤＝主回転軸、シアン＝捻り軸", swatch: "#ff5566" },
-  { key: "showCom", label: "重心軌跡", hint: "腰の通り道を黄色い線で表示", swatch: "#ffd166" },
+  { key: "showCom", label: "重心軌跡", hint: "体の重心の通り道を黄色い線で表示", swatch: "#ffd166" },
   { key: "showAnnotations", label: "注釈", hint: "キーポイント名を表示（押すとその瞬間へ移動）", swatch: "#88c0ff" },
 ];
 

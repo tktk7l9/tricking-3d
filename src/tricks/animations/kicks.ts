@@ -1,4 +1,3 @@
-import type * as THREE from "three";
 import { Rig } from "../rig";
 import { armL, armR, armsDown, armsUp, armsWide, armsTight, head, legL, legR, legsAbsorb, settle, stepDownBehind, torso } from "./poses";
 
@@ -79,7 +78,7 @@ function cheatSetup(r: Rig, uOff: number, driveLeg: "knee" | "swing"): number {
 }
 
 /** Tornado kick: cheat takeoff, right-leg round kick, land on the left foot. */
-export function buildTornado(): THREE.AnimationClip {
+export function buildTornado(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
@@ -93,10 +92,12 @@ export function buildTornado(): THREE.AnimationClip {
     ...torso(5, 10, 10),
     ...head(0, 40),
   });
+  // The knee leads, then the shin snaps out at the target.
+  r.at(0.57, { heading: 350, ...legR(88, -35, 115, 70) });
   r.at(0.62, {
     heading: 380,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -120,11 +121,11 @@ export function buildTornado(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 430 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-kick");
+  return r;
 }
 
 /** 540 kick: a Tornado that keeps turning and lands on the kicking (right) leg. */
-export function build540(): THREE.AnimationClip {
+export function build540(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
@@ -141,7 +142,7 @@ export function build540(): THREE.AnimationClip {
   r.at(0.6, {
     heading: 385,
     ...legL(75, 35, 120),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -164,14 +165,14 @@ export function build540(): THREE.AnimationClip {
     ...torso(10, 0, 0),
   });
   r.pin("R", 0.8, 1);
-  r.at(0.88, { heading: 540, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 540, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 540 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("540-kick");
+  return r;
 }
 
 /** Cheat 720: cheat takeoff, 360° in the air, left-leg hook kick, land on the right foot. */
-export function buildCheat720(): THREE.AnimationClip {
+export function buildCheat720(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "swing");
@@ -212,19 +213,19 @@ export function buildCheat720(): THREE.AnimationClip {
     ...head(0, 0),
   });
   r.pin("R", 0.82, 1);
-  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("cheat-720");
+  return r;
 }
 
 /** Cheat 900: cheat takeoff, ~540° in the air, and the right (takeoff) leg
  * comes round again for a round kick; lands on the left foot. */
-export function buildCheat900(): THREE.AnimationClip {
+export function buildCheat900(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, {
     heading: 340,
     ...legL(90, 30, 115),
@@ -253,7 +254,7 @@ export function buildCheat900(): THREE.AnimationClip {
   r.at(0.74, {
     heading: 715,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -269,7 +270,7 @@ export function buildCheat900(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 800 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900");
+  return r;
 }
 
 /** Backside pop shared by the Backside 720 / 900: stand with the back to the
@@ -302,32 +303,32 @@ function backsidePop(r: Rig, uOff: number, preTurn = 50) {
 /** Backside 900 Sidekick: the backside 900's turns in the air, finished with a
  * right-leg side kick (chambered to the side, then driven out sideways at the
  * target) instead of the round kick, landing on the left foot. */
-export function buildBackside900Sidekick(): THREE.AnimationClip {
+export function buildBackside900Sidekick(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   backsidePop(r, 0.38);
-  r.flight(0.38, 0.82, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.82, { travel: [0.05, 0.1] });
   r.at(0.48, { heading: 380, ...legL(60, 30, 110), ...legR(55, -40, 120, 50), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.58, { heading: 580, ...legL(70, 35, 115), ...legR(85, -40, 130), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.65, { heading: 750, ...legL(75, 30, 115), ...legR(90, -80, 125), ...armL(60, 60, 60), ...armR(60, -40, 80), ...torso(0, 10, 0), ...head(0, -50) });
-  r.at(0.72, { heading: 810, ...legL(60, 20, 100), ...legR(102, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
+  r.at(0.72, { heading: 810, ...legL(60, 20, 100), ...legR(112, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
   r.at(0.78, { heading: 825, ...legL(30, 10, 50), ...legR(60, -70, 100), ...armsWide, ...torso(5, 10, 0), ...head(0, -40) });
   r.at(0.82, { heading: 830, ...legL(20, 5, 30), ...legR(45, -40, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, -20) });
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.88, 0.94, { heading: 840 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-900-sidekick");
+  return r;
 }
 
 /** Backside 720: pop from backside and spin ~360° in the air (Pop 360 Hook in
  * TKT), so the left-leg hook reaches the target with the same rotation as the
  * Cheat 720 (heading ~625 with the leg out to the left side); lands on the
  * right foot facing the target again (720 in total). */
-export function buildBackside720(): THREE.AnimationClip {
+export function buildBackside720(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   backsidePop(r, 0.38);
-  r.flight(0.38, 0.8, { travel: [0.05, 0.15], apex: 0.5 });
+  r.flight(0.38, 0.8, { travel: [0.05, 0.15] });
   r.at(0.48, {
     heading: 345,
     ...legL(60, 30, 110),
@@ -364,19 +365,19 @@ export function buildBackside720(): THREE.AnimationClip {
     ...head(0, 0),
   });
   r.pin("R", 0.8, 1);
-  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-720");
+  return r;
 }
 
 /** Backside 900: pop from backside, ~540° in the air, right-leg round kick at
  * the target, land on the left foot (Pop 540 Round in TKT). */
-export function buildBackside900(): THREE.AnimationClip {
+export function buildBackside900(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   backsidePop(r, 0.38);
-  r.flight(0.38, 0.82, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.82, { travel: [0.05, 0.1] });
   r.at(0.48, {
     heading: 350,
     ...legL(60, 30, 110),
@@ -405,7 +406,7 @@ export function buildBackside900(): THREE.AnimationClip {
   r.at(0.72, {
     heading: 715,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -423,17 +424,17 @@ export function buildBackside900(): THREE.AnimationClip {
   r.at(0.88, { heading: 800, ...legR(45, 0, 75, 0, -30) });
   r.at(0.93, { heading: 800, ...legsAbsorb });
   r.at(1, { heading: 800, ...legsAbsorb, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-900");
+  return r;
 }
 
 /** Backside 900 Hyper (TKT: Pop 540 Katana): the Backside 900's pop and
  * round kick, then it keeps turning and lands on the kicking (right) foot in
  * hyper, as the 540 does after a Tornado. */
-export function buildBackside900Hyper(): THREE.AnimationClip {
+export function buildBackside900Hyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   backsidePop(r, 0.38);
-  r.flight(0.38, 0.84, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.84, { travel: [0.05, 0.1] });
   r.at(0.48, { heading: 350, ...legL(60, 30, 110), ...legR(55, -40, 120, 50), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.58, { heading: 500, ...legL(70, 35, 115), ...legR(60, -50, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.66, {
@@ -448,7 +449,7 @@ export function buildBackside900Hyper(): THREE.AnimationClip {
   r.at(0.72, {
     heading: 715,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -457,15 +458,15 @@ export function buildBackside900Hyper(): THREE.AnimationClip {
   r.at(0.78, { heading: 775, ...legL(60, 60, 110), ...legR(55, -10, 60, 20), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.84, { heading: 820, ...legL(45, 70, 100), ...legR(20, 0, 30), ...armL(60, 60, 30), ...armR(60, -60, 30), ...torso(10, 0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.88, { heading: 845, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 845, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 845 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-900-hyper");
+  return r;
 }
 
 /** Pop 360: two-foot takeoff from frontside, 180° in the air, left-leg outside
  * crescent at the target, land on both feet (turbo). */
-export function buildPop360(): THREE.AnimationClip {
+export function buildPop360(): Rig {
   const D = 1.6;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
@@ -527,7 +528,7 @@ export function buildPop360(): THREE.AnimationClip {
   });
   r.pin("L", 0.8, 1);
   r.at(1, { heading: 360, ...legL(25, 10, 40), ...legR(25, -10, 40), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-kick");
+  return r;
 }
 
 /** Frontside pop shared by the Pop Tornado / Pop 540: face the target, wind the
@@ -559,7 +560,7 @@ function frontsidePop(r: Rig, uOff: number) {
 
 /** Pop 360 Gyro: the pop 360's left-leg kick, then another full spin with
  * the arms in before both feet land facing the way it started (frontside). */
-export function buildPop360Gyro(): THREE.AnimationClip {
+export function buildPop360Gyro(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
@@ -567,7 +568,7 @@ export function buildPop360Gyro(): THREE.AnimationClip {
   turnOnLeftFoot(r, 0, 85);
   r.at(0.2, { heading: 85, ...legL(35, 8, 50), ...legR(35, -8, 50), ...armL(45, 10, 20), ...armR(55, -140, 20), ...torso(15, 0, -30), ...head(5, -20) });
   r.at(0.38, { heading: 88, ...legL(0, 8, 5, 0, 35), ...legR(0, -8, 5, 0, 35), ...armL(150, 90, 15), ...armR(120, -30, 25), ...torso(-5, 0, 35), ...head(-5, 45) });
-  r.flight(0.38, 0.84, { travel: [0.08, 0.05], apex: 0.6 });
+  r.flight(0.38, 0.84, { travel: [0.08, 0.05] });
   r.at(0.48, { heading: 185, ...legL(30, -10, 40), ...legR(45, -10, 70), ...armL(80, 30, 80), ...armR(80, -30, 80), ...torso(5, 0, 20), ...head(0, 40) });
   r.at(0.56, { heading: 250, ...legL(95, -40, 10), ...legR(40, -10, 80), ...armL(60, 60, 40), ...armR(70, -60, 40), ...torso(5, 0, 10), ...head(0, 30) });
   r.at(0.63, { heading: 300, ...legL(115, 60, 10), ...legR(35, -10, 70), ...armL(40, 140, 30), ...armR(70, -20, 60), ...torso(5, 15, 0), ...head(0, 10) });
@@ -577,16 +578,16 @@ export function buildPop360Gyro(): THREE.AnimationClip {
   r.at(0.84, { heading: 720, ...legL(25, 10, 35), ...legR(25, -10, 35), ...armsWide, ...torso(10, 0, 0), ...head(5, 0) });
   r.pin("L", 0.84, 1);
   r.at(1, { heading: 720, ...legL(25, 10, 40), ...legR(25, -10, 40), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-360-gyro");
+  return r;
 }
 
 /** Pop Tornado: frontside pop off both feet, the left knee drives while the
  * body turns, right-leg round kick at the target, land on the left foot. */
-export function buildPopTornado(): THREE.AnimationClip {
+export function buildPopTornado(): Rig {
   const D = 1.6;
   const r = new Rig(D);
   frontsidePop(r, 0.38);
-  r.flight(0.38, 0.8, { travel: [0.05, 0.15], apex: 0.45 });
+  r.flight(0.38, 0.8, { travel: [0.05, 0.15] });
   r.at(0.5, {
     heading: 255,
     ...legL(95, 30, 110),
@@ -599,7 +600,7 @@ export function buildPopTornado(): THREE.AnimationClip {
   r.at(0.62, {
     heading: 375,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -623,16 +624,16 @@ export function buildPopTornado(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 430 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-tornado");
+  return r;
 }
 
 /** Pop 540: a Pop Tornado that keeps turning and lands on the kicking (right)
  * leg in hyper, like the 540 after a Tornado. */
-export function buildPop540(): THREE.AnimationClip {
+export function buildPop540(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   frontsidePop(r, 0.38);
-  r.flight(0.38, 0.8, { travel: [0.05, 0.12], apex: 0.45 });
+  r.flight(0.38, 0.8, { travel: [0.05, 0.12] });
   r.at(0.5, {
     heading: 265,
     ...legL(95, 30, 115),
@@ -645,7 +646,7 @@ export function buildPop540(): THREE.AnimationClip {
   r.at(0.6, {
     heading: 385,
     ...legL(75, 35, 120),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -668,20 +669,20 @@ export function buildPop540(): THREE.AnimationClip {
     ...torso(10, 0, 0),
   });
   r.pin("R", 0.8, 1);
-  r.at(0.88, { heading: 540, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 540, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 540 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-540");
+  return r;
 }
 
 /** Pop 720 (TKT: Pop 540 Hook): the frontside pop of the Pop Tornado, about
  * 540° in the air with the body tight, then the left leg hooks at the target
  * and the right foot lands (the kicking leg comes down last). */
-export function buildPop720(): THREE.AnimationClip {
+export function buildPop720(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.82, { travel: [0.05, 0.12], apex: 0.5 });
+  r.flight(0.36, 0.82, { travel: [0.05, 0.12] });
   r.at(0.46, {
     heading: 260,
     ...legL(60, 30, 110),
@@ -718,10 +719,10 @@ export function buildPop720(): THREE.AnimationClip {
     ...head(0, 0),
   });
   r.pin("R", 0.82, 1);
-  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("pop-720");
+  return r;
 }
 
 /** Tornado Sidekick (TKT: Cheat 360 Sidekick): the Tornado's cheat takeoff,
@@ -731,46 +732,46 @@ export function buildPop720(): THREE.AnimationClip {
 /** Cheat 900 Sidekick: the cheat 900's two turns in the air, finished with a
  * right-leg side kick (chambered to the side, then driven out sideways at the
  * target) instead of the round kick, landing on the left foot. */
-export function buildCheat900Sidekick(): THREE.AnimationClip {
+export function buildCheat900Sidekick(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, { heading: 380, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.6, { heading: 590, ...legL(80, 35, 120), ...legR(85, -40, 130), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.67, { heading: 760, ...legL(75, 30, 115), ...legR(90, -80, 125), ...armL(60, 60, 60), ...armR(60, -40, 80), ...torso(0, 10, 0), ...head(0, -50) });
-  r.at(0.74, { heading: 810, ...legL(60, 20, 100), ...legR(95, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
+  r.at(0.74, { heading: 810, ...legL(60, 20, 100), ...legR(112, -90, 0, 0, 30), ...armL(40, 120, 30), ...armR(50, -110, 40), ...torso(0, 30, 0), ...head(0, -80) });
   r.at(0.8, { heading: 825, ...legL(30, 10, 50), ...legR(60, -70, 100), ...armsWide, ...torso(5, 10, 0), ...head(0, -40) });
   r.at(0.84, { heading: 830, ...legL(20, 5, 30), ...legR(45, -40, 80), ...armsWide, ...torso(8, 0, 0), ...head(0, -20) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 840 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-sidekick");
+  return r;
 }
 
 /** Tornado Double: the tornado with two right-leg round kicks before the left
  * foot lands; the leg re-chambers between them. */
-export function buildTornadoDouble(): THREE.AnimationClip {
+export function buildTornadoDouble(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
   r.flight(0.4, 0.82, { travel: [0.05, 0.25] });
   r.at(0.48, { heading: 290, ...legL(95, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.55, { heading: 335, ...legL(75, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
+  r.at(0.55, { heading: 335, ...legL(75, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
   r.at(0.61, { heading: 360, ...legL(70, 30, 110), ...legR(70, -60, 120, 70), ...armL(70, 100, 40), ...armR(70, -50, 60), ...torso(5, 10, 0), ...head(0, 5) });
-  r.at(0.68, { heading: 395, ...legL(65, 25, 100), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.68, { heading: 395, ...legL(65, 25, 100), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.75, { heading: 415, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.82, { heading: 425, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.88, 0.94, { heading: 435 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("tornado-double");
+  return r;
 }
 
 /** Cheat Feilong: a tornado whose left leg, instead of driving the knee up,
  * swings up straight and sweeps across like a crescent kick, before the right
  * leg's round kick; the left foot lands. */
-export function buildCheatFeilong(): THREE.AnimationClip {
+export function buildCheatFeilong(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "swing");
@@ -778,39 +779,39 @@ export function buildCheatFeilong(): THREE.AnimationClip {
   // The crescent: the straight left leg arcs from the right across to the left.
   r.at(0.45, { heading: 250, ...legL(100, -15, 5), ...legR(35, -20, 60), ...armL(110, 70, 30), ...armR(90, -70, 40), ...torso(0, 5, 20), ...head(0, 40) });
   r.at(0.51, { heading: 295, ...legL(95, 55, 10), ...legR(60, -70, 125, 70), ...armL(90, 110, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 30) });
-  r.at(0.62, { heading: 380, ...legL(60, 30, 100), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.62, { heading: 380, ...legL(60, 30, 100), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.72, { heading: 405, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.8, { heading: 420, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 430 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-feilong");
+  return r;
 }
 
 /** Cheat 900 Hyper: the cheat 900 landing on the kicking (right) leg (hyper),
  * the left leg held up and set down after. */
-export function buildCheat900Hyper(): THREE.AnimationClip {
+export function buildCheat900Hyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, { heading: 340, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.6, { heading: 490, ...legL(80, 35, 120), ...legR(65, -60, 125, 70), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.68, { heading: 610, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.74, { heading: 715, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.74, { heading: 715, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The kicking leg comes straight down to land while the left stays up.
   r.at(0.79, { heading: 770, ...legL(60, 60, 110), ...legR(55, -10, 60, 20), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.84, { heading: 810, ...legL(45, 70, 100), ...legR(20, 0, 30), ...armL(60, 60, 30), ...armR(60, -60, 30), ...torso(10, 0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 835, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 835, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 835 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-hyper");
+  return r;
 }
 
 /** Swing 1080: the swing 900's swing entry, about two turns in the air, then a
  * left-leg outside (hook) kick at the target; the right foot lands first. */
-export function buildSwing1080(): THREE.AnimationClip {
+export function buildSwing1080(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   // Standing on the left foot with the right foot just off the floor behind;
@@ -821,7 +822,7 @@ export function buildSwing1080(): THREE.AnimationClip {
   r.at(0.18, { heading: 40, ...legR(45, 15, 25), ...legL(10, 5, 30), ...armL(40, 150, 20), ...armR(50, -30, 30), ...torso(5, 0, 10), ...head(0, 20) });
   r.at(0.3, { heading: 130, ...legR(85, 40, 30), ...legL(20, 5, 45), ...armL(90, 60, 30), ...armR(80, -110, 30), ...torso(8, 0, 25), ...head(0, 40) });
   r.at(0.4, { heading: 230, ...legR(95, 45, 60), ...legL(0, 5, 5, 0, 35), ...armsUp, ...torso(-5, 0, 30), ...head(-5, 45) });
-  r.flight(0.4, 0.86, { travel: [0.05, 0.2], apex: 0.55 });
+  r.flight(0.4, 0.86, { travel: [0.05, 0.2] });
   r.at(0.48, { heading: 360, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.57, { heading: 560, ...legL(80, 35, 120), ...legR(55, -40, 120, 40), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.66, { heading: 760, ...legL(75, 45, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
@@ -830,59 +831,59 @@ export function buildSwing1080(): THREE.AnimationClip {
   r.at(0.78, { heading: 985, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.86, { heading: 1050, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.86, 1);
-  r.at(0.91, { heading: 1075, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.91, { heading: 1075, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.935, 0.97, { heading: 1075 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("swing-1080");
+  return r;
 }
 
 /** Cheat 900 Double: the cheat 900 with two right-leg round kicks, the first
  * about where a 540 kicks and the second where the cheat 900 kicks; the leg
  * re-chambers between them and the left foot lands. */
-export function buildCheat900Double(): THREE.AnimationClip {
+export function buildCheat900Double(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.47, { heading: 330, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.53, { heading: 440, ...legL(80, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 30) });
-  r.at(0.58, { heading: 535, ...legL(75, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
+  r.at(0.58, { heading: 535, ...legL(75, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
   r.at(0.64, { heading: 600, ...legL(70, 30, 110), ...legR(70, -60, 120, 70), ...armsTight, ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.73, { heading: 715, ...legL(65, 25, 100), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.73, { heading: 715, ...legL(65, 25, 100), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.8, { heading: 770, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.84, { heading: 790, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 800 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-double");
+  return r;
 }
 
 /** Cheat 900 Feilong: the cheat 900 finished with a feilong: after about a
  * turn and a half the straight left leg sweeps across like a crescent kick,
  * then the right leg's round kick, and the left foot lands. */
-export function buildCheat900Feilong(): THREE.AnimationClip {
+export function buildCheat900Feilong(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, { heading: 340, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.59, { heading: 490, ...legL(80, 35, 120), ...legR(45, -30, 90), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   // The crescent: the straight left leg arcs from the right across to the left.
   r.at(0.64, { heading: 565, ...legL(100, -15, 5), ...legR(35, -20, 60), ...armL(110, 70, 30), ...armR(90, -70, 40), ...torso(0, 5, 20), ...head(0, 40) });
   r.at(0.68, { heading: 625, ...legL(95, 55, 10), ...legR(60, -70, 125, 70), ...armL(90, 110, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 30) });
-  r.at(0.74, { heading: 715, ...legL(60, 30, 100), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.74, { heading: 715, ...legL(60, 30, 100), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.8, { heading: 770, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.84, { heading: 790, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 800 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-feilong");
+  return r;
 }
 
 /** Tornado Hawkeye: the tornado whose inside (right) leg, instead of the round
  * kick, hooks against the spin: chambered across the front, it sweeps out
  * straight to the right side, heel first; the left foot lands. */
-export function buildTornadoHawkeye(): THREE.AnimationClip {
+export function buildTornadoHawkeye(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
@@ -895,18 +896,18 @@ export function buildTornadoHawkeye(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 430 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("tornado-hawkeye");
+  return r;
 }
 
 /** 540 Gyro: the 540's right-leg round kick, then another full spin with the
  * arms in, landing back on the left foot (complete). */
-export function build540Gyro(): THREE.AnimationClip {
+export function build540Gyro(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.55 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, { heading: 310, ...legL(95, 30, 115), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.58, { heading: 385, ...legL(75, 35, 120), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.58, { heading: 385, ...legL(75, 35, 120), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The gyro: legs drawn in and arms tight for one more full spin.
   r.at(0.64, { heading: 470, ...legL(70, 30, 100), ...legR(60, -20, 90), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.71, { heading: 640, ...legL(65, 25, 100), ...legR(60, -20, 95), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
@@ -915,13 +916,13 @@ export function build540Gyro(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 870 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("540-gyro");
+  return r;
 }
 
 /** Cheat 720 Double: the cheat 720 whose left leg kicks twice: first a
  * straightened chamber out to the side, folded back in, then the hook at the
  * target; the right foot lands. */
-export function buildCheat720Double(): THREE.AnimationClip {
+export function buildCheat720Double(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "swing");
@@ -933,24 +934,24 @@ export function buildCheat720Double(): THREE.AnimationClip {
   r.at(0.72, { heading: 625, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.82, { heading: 695, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.82, 1);
-  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("cheat-720-double");
+  return r;
 }
 
 /** Cheat 900 Gyro: the cheat 900's right-leg round kick after about two
  * turns, then one more full spin with the arms in, landing back on the left
  * foot (complete) one turn further round than the cheat 900. */
-export function buildCheat900Gyro(): THREE.AnimationClip {
+export function buildCheat900Gyro(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.85, { travel: [0.05, 0.2], apex: 0.52 });
+  r.flight(0.4, 0.85, { travel: [0.05, 0.2] });
   r.at(0.47, { heading: 340, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.54, { heading: 500, ...legL(80, 35, 120), ...legR(65, -60, 125, 70), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.6, { heading: 620, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.65, { heading: 715, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.65, { heading: 715, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The gyro: legs drawn in and arms tight for one more full spin.
   r.at(0.7, { heading: 820, ...legL(70, 30, 100), ...legR(60, -20, 90), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.76, { heading: 980, ...legL(65, 25, 100), ...legR(60, -20, 95), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
@@ -959,33 +960,33 @@ export function buildCheat900Gyro(): THREE.AnimationClip {
   r.pin("L", 0.85, 1);
   settle(r, "R", 0.91, 0.96, { heading: 1160 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-gyro");
+  return r;
 }
 
 /** Pop 900 (TKT: Pop 720 Round): the frontside pop of the Pop 720, about two
  * turns in the air with the body tight, then the right-leg round kick at the
  * target; the left foot lands, as in the Pop Tornado one turn later. */
-export function buildPop900(): THREE.AnimationClip {
+export function buildPop900(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.84, { travel: [0.05, 0.12], apex: 0.5 });
+  r.flight(0.36, 0.84, { travel: [0.05, 0.12] });
   r.at(0.45, { heading: 260, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.54, { heading: 440, ...legL(80, 35, 120), ...legR(65, -60, 125, 70), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.63, { heading: 610, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.71, { heading: 735, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.71, { heading: 735, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.78, { heading: 765, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.84, { heading: 780, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 790 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-900");
+  return r;
 }
 
 /** Pop 360 Shuriken (TKT: Pop 180 Shuriken): the pop 360's left-leg outside
  * crescent at the target, but the kicking leg comes straight down and lands
  * first (complete) while the right leg is held up and set down after. */
-export function buildPop360Shuriken(): THREE.AnimationClip {
+export function buildPop360Shuriken(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 8), ...legR(0, -8) });
@@ -1003,21 +1004,21 @@ export function buildPop360Shuriken(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.88, 0.94, { heading: 360 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-360-shuriken");
+  return r;
 }
 
 /** Backside 900 Gyro (TKT: Pop 540 Round Gyro): the backside 900's pop and
  * right-leg round kick, then one more full spin with the arms in before the
  * left foot lands, one turn further round than the backside 900. */
-export function buildBackside900Gyro(): THREE.AnimationClip {
+export function buildBackside900Gyro(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   backsidePop(r, 0.38);
-  r.flight(0.38, 0.85, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.85, { travel: [0.05, 0.1] });
   r.at(0.45, { heading: 350, ...legL(60, 30, 110), ...legR(55, -40, 120, 50), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.52, { heading: 500, ...legL(70, 35, 115), ...legR(60, -50, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.58, { heading: 620, ...legL(75, 35, 115), ...legR(70, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.63, { heading: 715, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.63, { heading: 715, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The gyro: legs drawn in and arms tight for one more full spin.
   r.at(0.68, { heading: 820, ...legL(70, 30, 100), ...legR(60, -20, 90), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.75, { heading: 990, ...legL(65, 25, 100), ...legR(60, -20, 95), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
@@ -1026,17 +1027,17 @@ export function buildBackside900Gyro(): THREE.AnimationClip {
   r.pin("L", 0.85, 1);
   settle(r, "R", 0.91, 0.96, { heading: 1160 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-900-gyro");
+  return r;
 }
 
 /** Pop 720 Double (TKT: Pop 540 Cyclone): the pop 360's left-leg outside
  * crescent, then the left leg chambers again and hooks at the target like the
  * pop 720; the right foot lands and the kicking leg comes down last. */
-export function buildPop720Double(): THREE.AnimationClip {
+export function buildPop720Double(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.82, { travel: [0.05, 0.12], apex: 0.5 });
+  r.flight(0.36, 0.82, { travel: [0.05, 0.12] });
   r.at(0.44, { heading: 200, ...legL(30, -10, 40), ...legR(45, -10, 70), ...armL(80, 30, 80), ...armR(80, -30, 80), ...torso(5, 0, 20), ...head(0, 40) });
   // First outside kick: the straight left leg crescents across in front.
   r.at(0.5, { heading: 255, ...legL(95, -40, 10), ...legR(40, -10, 80), ...armL(60, 60, 40), ...armR(70, -60, 40), ...torso(5, 0, 10), ...head(0, 30) });
@@ -1047,16 +1048,16 @@ export function buildPop720Double(): THREE.AnimationClip {
   r.at(0.72, { heading: 630, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.82, { heading: 695, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.82, 1);
-  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.88, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("pop-720-double");
+  return r;
 }
 
 /** Cheat 720 Shuriken (TKT: Cheat 540 Shuriken): the cheat 720's left-leg hook
  * at the target, but the kicking leg comes straight down and lands first
  * (mega) while the right leg is held up and set down after. */
-export function buildCheat720Shuriken(): THREE.AnimationClip {
+export function buildCheat720Shuriken(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "swing");
@@ -1070,83 +1071,83 @@ export function buildCheat720Shuriken(): THREE.AnimationClip {
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.89, 0.95, { heading: 700 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-720-shuriken");
+  return r;
 }
 
 /** Pop Feilong: starts like the pop 360, with the straight left leg's outside
  * crescent, then finishes with the right leg's inside (round) kick at the
  * target; the left foot lands, as in the Pop Tornado. */
-export function buildPopFeilong(): THREE.AnimationClip {
+export function buildPopFeilong(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   frontsidePop(r, 0.38);
-  r.flight(0.38, 0.8, { travel: [0.05, 0.15], apex: 0.5 });
+  r.flight(0.38, 0.8, { travel: [0.05, 0.15] });
   r.at(0.48, { heading: 185, ...legL(30, -10, 40), ...legR(45, -10, 70), ...armL(80, 30, 80), ...armR(80, -30, 80), ...torso(5, 0, 20), ...head(0, 40) });
   r.at(0.55, { heading: 250, ...legL(95, -40, 10), ...legR(40, -10, 80), ...armL(60, 60, 40), ...armR(70, -60, 40), ...torso(5, 0, 10), ...head(0, 30) });
   r.at(0.61, { heading: 300, ...legL(115, 60, 10), ...legR(35, -10, 70), ...armL(40, 140, 30), ...armR(70, -20, 60), ...torso(5, 15, 0), ...head(0, 10) });
   // The left leg folds away while the right chambers, then the round kick.
   r.at(0.67, { heading: 340, ...legL(70, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.73, { heading: 380, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.73, { heading: 380, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.8, { heading: 420, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 430 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-feilong");
+  return r;
 }
 
 /** Pop 900 Hyper (TKT: Pop 720 Katana): the pop 900's right-leg round kick,
  * then it keeps turning and lands on the kicking (right) foot in hyper, the
  * left leg set down after. */
-export function buildPop900Hyper(): THREE.AnimationClip {
+export function buildPop900Hyper(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.84, { travel: [0.05, 0.12], apex: 0.5 });
+  r.flight(0.36, 0.84, { travel: [0.05, 0.12] });
   r.at(0.45, { heading: 260, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.54, { heading: 440, ...legL(80, 35, 120), ...legR(65, -60, 125, 70), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.63, { heading: 610, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.71, { heading: 735, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.71, { heading: 735, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The kicking leg comes straight down to land while the left stays up.
   r.at(0.78, { heading: 790, ...legL(60, 60, 110), ...legR(55, -10, 60, 20), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.84, { heading: 830, ...legL(45, 70, 100), ...legR(20, 0, 30), ...armL(60, 60, 30), ...armR(60, -60, 30), ...torso(10, 0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 855, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 855, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 855 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-900-hyper");
+  return r;
 }
 
 /** Cheat 900 Double Hyper (TKT: Cheat 720 Typhoon Katana): the cheat 900
  * double's two right-leg round kicks, then it lands on the kicking (right)
  * foot in hyper and the left leg is set down after. */
-export function buildCheat900DoubleHyper(): THREE.AnimationClip {
+export function buildCheat900DoubleHyper(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.47, { heading: 330, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.53, { heading: 440, ...legL(80, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 30) });
-  r.at(0.58, { heading: 535, ...legL(75, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
+  r.at(0.58, { heading: 535, ...legL(75, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
   r.at(0.64, { heading: 600, ...legL(70, 30, 110), ...legR(70, -60, 120, 70), ...armsTight, ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.73, { heading: 715, ...legL(65, 25, 100), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.73, { heading: 715, ...legL(65, 25, 100), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   // The kicking leg comes straight down to land while the left stays up.
   r.at(0.79, { heading: 770, ...legL(60, 60, 110), ...legR(55, -10, 60, 20), ...armsTight, ...torso(5, 5, 0), ...head(0, 30) });
   r.at(0.84, { heading: 810, ...legL(45, 70, 100), ...legR(20, 0, 30), ...armL(60, 60, 30), ...armR(60, -60, 30), ...torso(10, 0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 835, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 835, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 835 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-double-hyper");
+  return r;
 }
 
 /** Pop 360 Gyro Round (TKT: Pop 180 Whirlwind): the pop 360's left-leg
  * crescent and the gyro's extra spin with the body tight, then a right-leg
  * round kick at the target, turning as far as a pop 900; the left foot lands. */
-export function buildPop360GyroRound(): THREE.AnimationClip {
+export function buildPop360GyroRound(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.82, { travel: [0.08, 0.05], apex: 0.55 });
+  r.flight(0.36, 0.82, { travel: [0.08, 0.05] });
   r.at(0.43, { heading: 185, ...legL(30, -10, 40), ...legR(45, -10, 70), ...armL(80, 30, 80), ...armR(80, -30, 80), ...torso(5, 0, 20), ...head(0, 40) });
   r.at(0.49, { heading: 250, ...legL(95, -40, 10), ...legR(40, -10, 80), ...armL(60, 60, 40), ...armR(70, -60, 40), ...torso(5, 0, 10), ...head(0, 30) });
   r.at(0.54, { heading: 300, ...legL(115, 60, 10), ...legR(35, -10, 70), ...armL(40, 140, 30), ...armR(70, -20, 60), ...torso(5, 15, 0), ...head(0, 10) });
@@ -1155,23 +1156,23 @@ export function buildPop360GyroRound(): THREE.AnimationClip {
   r.at(0.65, { heading: 560, ...legL(40, 8, 60), ...legR(40, -8, 60), ...armsTight, ...torso(5, 0, 0), ...head(0, 20) });
   // Then the right leg chambers and the round kick lands on the target.
   r.at(0.7, { heading: 650, ...legL(70, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.75, { heading: 735, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.75, { heading: 735, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.82, { heading: 780, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.82, 1);
   settle(r, "R", 0.88, 0.94, { heading: 790 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("pop-360-gyro-round");
+  return r;
 }
 
 /** Backside 1080 (TKT: Pop 720 Hook): the backside 900's pop, about two turns
  * in the air with the body tight, then the left leg hooks at the target and
  * the right foot lands, the kicking leg set down last. */
-export function buildBackside1080(): THREE.AnimationClip {
+export function buildBackside1080(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   // More of the turn happens on the ground, so about 720° are left for the air.
   backsidePop(r, 0.38, 80);
-  r.flight(0.38, 0.8, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.8, { travel: [0.05, 0.1] });
   r.at(0.45, { heading: 350, ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) });
   r.at(0.53, { heading: 540, ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) });
   // Chamber the left leg out to the side, keep spinning, then the hook.
@@ -1180,20 +1181,20 @@ export function buildBackside1080(): THREE.AnimationClip {
   r.at(0.74, { heading: 985, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.8, { heading: 1010, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.8, 1);
-  r.at(0.86, { heading: 1030, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.86, { heading: 1030, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.9, 0.95, { heading: 1035 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("backside-1080");
+  return r;
 }
 
 /** Pop 1080 (TKT: Pop 900 Hook): the frontside pop, about two and a half
  * turns in the air with the body tight, then the left leg hooks at the target
  * and the right foot lands, the kicking leg set down last. */
-export function buildPop1080(): THREE.AnimationClip {
+export function buildPop1080(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   frontsidePop(r, 0.36);
-  r.flight(0.36, 0.84, { travel: [0.05, 0.12], apex: 0.5 });
+  r.flight(0.36, 0.84, { travel: [0.05, 0.12] });
   r.at(0.44, { heading: 260, ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) });
   r.at(0.52, { heading: 470, ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) });
   // Chamber the left leg out to the side, keep spinning, then the hook.
@@ -1202,16 +1203,16 @@ export function buildPop1080(): THREE.AnimationClip {
   r.at(0.73, { heading: 985, ...legL(118, 95, 10, 0, 20), ...legR(20, -10, 60), ...armL(35, 150, 20), ...armR(80, -30, 60), ...torso(0, 25, 0), ...head(0, 20) });
   r.at(0.84, { heading: 1055, ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 30), ...armR(60, -90, 30), ...torso(8, 10, 0), ...head(0, 0) });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 1080, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 1080, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.92, 0.96, { heading: 1080 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("pop-1080");
+  return r;
 }
 
 /** Swing 1260 (Swing 1080 Round): the swing 1080's swing entry and about two
  * and a half turns in the air, finished with the right leg's inside (round)
  * kick at the target instead of the hook; the left foot lands. */
-export function buildSwing1260(): THREE.AnimationClip {
+export function buildSwing1260(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   r.start({ ...armsDown, ...legL(0, 5), ...legR(-25, -10, 45, 0, -20), ...torso(5, 0, -10) });
@@ -1220,26 +1221,26 @@ export function buildSwing1260(): THREE.AnimationClip {
   r.at(0.18, { heading: 40, ...legR(45, 15, 25), ...legL(10, 5, 30), ...armL(40, 150, 20), ...armR(50, -30, 30), ...torso(5, 0, 10), ...head(0, 20) });
   r.at(0.3, { heading: 130, ...legR(85, 40, 30), ...legL(20, 5, 45), ...armL(90, 60, 30), ...armR(80, -110, 30), ...torso(8, 0, 25), ...head(0, 40) });
   r.at(0.4, { heading: 230, ...legR(95, 45, 60), ...legL(0, 5, 5, 0, 35), ...armsUp, ...torso(-5, 0, 30), ...head(-5, 45) });
-  r.flight(0.4, 0.87, { travel: [0.05, 0.2], apex: 0.55 });
+  r.flight(0.4, 0.87, { travel: [0.05, 0.2] });
   r.at(0.48, { heading: 380, ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.57, { heading: 600, ...legL(80, 35, 120), ...legR(55, -40, 120, 40), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   r.at(0.66, { heading: 830, ...legL(75, 45, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) });
   // Chamber the right leg, then the round kick at the target.
   r.at(0.73, { heading: 990, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.78, { heading: 1095, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.78, { heading: 1095, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.83, { heading: 1140, ...legL(45, 15, 60), ...legR(60, -20, 70, 30), ...armL(40, 110, 30), ...armR(45, -60, 40), ...torso(5, 0, 0) });
   r.at(0.87, { heading: 1160, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.87, 1);
   settle(r, "R", 0.92, 0.97, { heading: 1170 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("swing-1260");
+  return r;
 }
 
-export function buildTornadoSidekick(): THREE.AnimationClip {
+export function buildTornadoSidekick(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.8, { travel: [0.05, 0.25], apex: 0.5 });
+  r.flight(0.4, 0.8, { travel: [0.05, 0.25] });
   r.at(0.5, {
     heading: 320,
     ...legL(95, 30, 110),
@@ -1260,7 +1261,7 @@ export function buildTornadoSidekick(): THREE.AnimationClip {
   r.at(0.68, {
     heading: 450,
     ...legL(60, 20, 100),
-    ...legR(95, -90, 0, 0, 30),
+    ...legR(112, -90, 0, 0, 30),
     ...armL(40, 120, 30),
     ...armR(50, -110, 40),
     ...torso(0, 30, 0),
@@ -1278,13 +1279,13 @@ export function buildTornadoSidekick(): THREE.AnimationClip {
   r.pin("L", 0.8, 1);
   settle(r, "R", 0.86, 0.92, { heading: 480 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("tornado-sidekick");
+  return r;
 }
 
 /** Swing 900: the right leg swings through and the left foot takes off in
  * backside, ~540° in the air (the Cheat 900's rotation), the swing leg comes
  * round again for a round kick and the left foot lands (complete). */
-export function buildSwing900(): THREE.AnimationClip {
+export function buildSwing900(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   // Standing on the left foot with the right foot just off the floor behind;
@@ -1318,7 +1319,7 @@ export function buildSwing900(): THREE.AnimationClip {
     ...torso(-5, 0, 30),
     ...head(-5, 45),
   });
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, {
     heading: 340,
     ...legL(90, 30, 115),
@@ -1347,7 +1348,7 @@ export function buildSwing900(): THREE.AnimationClip {
   r.at(0.74, {
     heading: 715,
     ...legL(70, 30, 110),
-    ...legR(112, 5, 5, 70),
+    ...legR(118, 5, 5, 70),
     ...armL(40, 130, 30),
     ...armR(60, -20, 70),
     ...torso(0, 15, -10),
@@ -1363,12 +1364,12 @@ export function buildSwing900(): THREE.AnimationClip {
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 800 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("swing-900");
+  return r;
 }
 
 /** Swing 360: the right leg swings through, takeoff from the left foot, 360°
  * with a left-leg outside crescent/hook, land on both feet. */
-export function buildSwing360(): THREE.AnimationClip {
+export function buildSwing360(): Rig {
   const D = 1.6;
   const r = new Rig(D);
   // Standing on the left foot with the right foot just off the floor behind;
@@ -1439,13 +1440,13 @@ export function buildSwing360(): THREE.AnimationClip {
   });
   r.pin("L", 0.8, 1);
   r.at(1, { heading: 360, ...legL(25, 10, 40), ...legR(25, -10, 40), ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("swing-kick");
+  return r;
 }
 
 /** Lotus (jumping outside-crescent, wushu 腾空摆莲): step in, the right leg
  * swings up first, takeoff from the left foot, 360° with a left-leg outside
  * crescent slapped by both hands, land on the right foot. */
-export function buildLotus(): THREE.AnimationClip {
+export function buildLotus(): Rig {
   const D = 1.7;
   const r = new Rig(D);
   // Two running steps. Each foot lifts straight up, swings through with the
@@ -1539,7 +1540,7 @@ export function buildLotus(): THREE.AnimationClip {
   r.at(0.86, { ...legL(10, 15, 90, 0, -40) });
   settle(r, "L", 0.89, 0.95, { heading: 390 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("lotus");
+  return r;
 }
 
 const hookChamber = { ...legL(70, 60, 70), ...legR(25, -10, 75), ...armL(70, 20, 90), ...armR(70, -40, 90), ...torso(0, 10, 10), ...head(0, 40) };
@@ -1549,7 +1550,7 @@ const hookLanding = { ...legL(50, 70, 80), ...legR(20, 0, 30), ...armL(60, 90, 3
 /** Skip Hook: the step round, then the right foot takes off with about 180° left
  * for the air, the left leg hooks at the target, and the right foot lands
  * (hyper) with the left set down behind. */
-export function buildSkipHook(): THREE.AnimationClip {
+export function buildSkipHook(): Rig {
   const D = 1.6;
   const r = new Rig(D);
   cheatStep(r, 0.38);
@@ -1557,22 +1558,22 @@ export function buildSkipHook(): THREE.AnimationClip {
   r.at(0.38, { heading: 175, ...legL(85, 30, 35), ...legR(0, 0, 5, 0, 35), ...armL(130, 60, 20), ...armR(110, -70, 20), ...torso(-5, 0, 30), ...head(-5, 50) });
   r.flight(0.38, 0.78, { travel: [0.05, 0.15] });
   r.at(0.48, { heading: 215, ...hookChamber });
-  r.at(0.6, { heading: 265, ...hookImpact });
-  r.at(0.78, { heading: 335, ...hookLanding });
+  r.at(0.6, { heading: 272, ...hookImpact });
+  r.at(0.78, { heading: 350, ...hookLanding });
   r.pin("R", 0.78, 1);
-  r.at(0.86, { heading: 360, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
-  stepDownBehind(r, 0.91, 0.96, { heading: 360 });
+  r.at(0.86, { heading: 368, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
+  stepDownBehind(r, 0.91, 0.96, { heading: 368 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("skip-hook");
+  return r;
 }
 
 /** Cheat 1080: the cheat 720 with one more full spin before the left-leg hook,
  * about 720° in the air, landing on the right foot. */
-export function buildCheat1080(): THREE.AnimationClip {
+export function buildCheat1080(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "swing");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   const spin = { ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) };
   r.at(0.47, { heading: 380, ...spin });
   r.at(0.55, { heading: 590, ...spin });
@@ -1581,61 +1582,61 @@ export function buildCheat1080(): THREE.AnimationClip {
   r.at(0.76, { heading: 985, ...hookImpact });
   r.at(0.84, { heading: 1055, ...hookLanding });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 1080, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 1080, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.93, 0.97, { heading: 1080 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("cheat-1080");
+  return r;
 }
 
 /** Backside 1260: from backside stance off both feet, about 900° in the air, and
  * a right-leg round kick at the target, landing on the left foot. */
-export function buildBackside1260(): THREE.AnimationClip {
+export function buildBackside1260(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   backsidePop(r, 0.38, 80);
-  r.flight(0.38, 0.84, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.84, { travel: [0.05, 0.1] });
   const spin = { ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) };
   r.at(0.46, { heading: 430, ...spin });
   r.at(0.54, { heading: 650, ...spin });
   r.at(0.62, { heading: 860, ...spin });
   r.at(0.68, { heading: 975, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.75, { heading: 1075, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.75, { heading: 1075, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.84, { heading: 1150, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.84, 1);
   settle(r, "R", 0.9, 0.96, { heading: 1160 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("backside-1260");
+  return r;
 }
 
 /** Jackknife: the cheat 720 with a right-leg round kick before the left-leg
  * hook, landing on the right foot. */
-export function buildJackknife(): THREE.AnimationClip {
+export function buildJackknife(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   r.at(0.5, { heading: 300, ...legL(95, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.58, { heading: 370, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
+  r.at(0.58, { heading: 370, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
   r.at(0.66, { heading: 490, ...hookChamber, ...legR(40, -10, 85) });
   r.at(0.75, { heading: 625, ...hookImpact });
   r.at(0.84, { heading: 695, ...hookLanding });
   r.pin("R", 0.84, 1);
-  r.at(0.89, { heading: 720, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.89, { heading: 720, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.93, 0.97, { heading: 720 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("jackknife");
+  return r;
 }
 
 /** Wackknife: a jackknife with no extra rotation: about 180° in the air, a
  * right-leg round kick, a left-leg outside crescent, and both feet land. */
-export function buildWackknife(): THREE.AnimationClip {
+export function buildWackknife(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
   r.flight(0.4, 0.82, { travel: [0.05, 0.25] });
   const stance = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
   r.at(0.49, { heading: 295, ...legL(95, 30, 110), ...legR(60, -70, 125, 70), ...armL(90, 90, 40), ...armR(80, -60, 60), ...torso(5, 10, 10), ...head(0, 40) });
-  r.at(0.56, { heading: 340, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
+  r.at(0.56, { heading: 340, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 10) });
   // The right leg comes back in while the straight left leg sweeps across.
   r.at(0.63, { heading: 375, ...legL(95, -30, 10), ...legR(60, -20, 80), ...armL(60, 60, 40), ...armR(70, -60, 40), ...torso(5, 0, 10), ...head(0, 10) });
   r.at(0.69, { heading: 400, ...legL(115, 60, 10), ...legR(45, -10, 80), ...armL(40, 140, 30), ...armR(70, -20, 60), ...torso(5, 15, 0), ...head(0, 10) });
@@ -1643,12 +1644,12 @@ export function buildWackknife(): THREE.AnimationClip {
   r.at(0.82, { heading: 430, ...stance, ...armsWide, ...torso(10, 0, 0), ...head(0, 0) });
   r.pin("L", 0.82, 1);
   r.at(1, { heading: 430, ...stance, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("wackknife");
+  return r;
 }
 
 /** Parafuso: the cheat setup into a vertical doubleleg: the legs come together
  * early, sweep past the target piked, and both feet land. */
-export function buildParafuso(): THREE.AnimationClip {
+export function buildParafuso(): Rig {
   const D = 1.8;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
@@ -1661,36 +1662,36 @@ export function buildParafuso(): THREE.AnimationClip {
   r.at(0.82, { heading: 500, ...stance, ...armsWide, ...torso(12, 0, 0), ...head(0, 0) });
   r.pin("L", 0.82, 1);
   r.at(1, { heading: 500, ...stance, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("parafuso");
+  return r;
 }
 
 /** Cheat 1260 (Cheat 1080 Round): the cheat 1080's spin finished with a right-leg
  * round kick at the target instead of the hook, landing on the left foot. */
-export function buildCheat1260(): THREE.AnimationClip {
+export function buildCheat1260(): Rig {
   const D = 2.0;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.85, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.85, { travel: [0.05, 0.2] });
   const spin = { ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) };
   r.at(0.47, { heading: 380, ...spin });
   r.at(0.55, { heading: 590, ...spin });
   r.at(0.63, { heading: 800, ...spin });
   r.at(0.71, { heading: 970, ...legL(75, 35, 115), ...legR(75, -60, 120, 70), ...armL(80, 90, 50), ...armR(80, -60, 60), ...torso(5, 10, 5), ...head(0, 30) });
-  r.at(0.77, { heading: 1075, ...legL(70, 30, 110), ...legR(112, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
+  r.at(0.77, { heading: 1075, ...legL(70, 30, 110), ...legR(118, 5, 5, 70), ...armL(40, 130, 30), ...armR(60, -20, 70), ...torso(0, 15, -10), ...head(0, 0) });
   r.at(0.85, { heading: 1150, ...legL(20, 5, 30), ...legR(50, -20, 80), ...armsWide, ...torso(8, 0, 0) });
   r.pin("L", 0.85, 1);
   settle(r, "R", 0.91, 0.97, { heading: 1160 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-1260");
+  return r;
 }
 
 /** Backside 1440: the backside 1260's spin carried on with a left-leg hook at
  * the end, landing on the right foot. */
-export function buildBackside1440(): THREE.AnimationClip {
+export function buildBackside1440(): Rig {
   const D = 2.1;
   const r = new Rig(D);
   backsidePop(r, 0.38, 80);
-  r.flight(0.38, 0.85, { travel: [0.05, 0.1], apex: 0.5 });
+  r.flight(0.38, 0.85, { travel: [0.05, 0.1] });
   const spin = { ...legL(60, 30, 110), ...legR(35, -10, 90), ...armsTight, ...torso(5, 0, 10), ...head(0, 40) };
   r.at(0.46, { heading: 450, ...spin });
   r.at(0.54, { heading: 710, ...spin });
@@ -1699,19 +1700,19 @@ export function buildBackside1440(): THREE.AnimationClip {
   r.at(0.77, { heading: 1345, ...hookImpact });
   r.at(0.85, { heading: 1415, ...hookLanding });
   r.pin("R", 0.85, 1);
-  r.at(0.9, { heading: 1440, ...legR(15, 0, 30), ...legL(15, 20, 75, 0, -30) });
+  r.at(0.9, { heading: 1440, ...legR(15, 0, 30), ...legL(26, 20, 90, 0, -30) });
   stepDownBehind(r, 0.94, 0.98, { heading: 1440 });
   r.at(1, { ...armsDown, ...torso(5, 0, 0) });
-  return r.build("backside-1440");
+  return r;
 }
 
 /** Cheat 900 Doubleleg: the cheat 900 finished with a parafuso instead of the
  * round kick: both legs piked together at the target, landing on both feet. */
-export function buildCheat900Doubleleg(): THREE.AnimationClip {
+export function buildCheat900Doubleleg(): Rig {
   const D = 1.9;
   const r = new Rig(D);
   cheatSetup(r, 0.4, "knee");
-  r.flight(0.4, 0.84, { travel: [0.05, 0.2], apex: 0.5 });
+  r.flight(0.4, 0.84, { travel: [0.05, 0.2] });
   const stance = { ...legL(25, 8, 40), ...legR(25, -8, 40) };
   const spin = { ...legL(90, 30, 115), ...legR(60, -60, 125, 60), ...armsTight, ...torso(5, 5, 10), ...head(0, 40) };
   r.at(0.5, { heading: 340, ...spin });
@@ -1722,5 +1723,5 @@ export function buildCheat900Doubleleg(): THREE.AnimationClip {
   r.at(0.84, { heading: 800, ...stance, ...armsWide, ...torso(12, 0, 0), ...head(0, 0) });
   r.pin("L", 0.84, 1);
   r.at(1, { heading: 800, ...stance, ...armsDown, ...torso(5, 0, 0), ...head(0, 0) });
-  return r.build("cheat-900-doubleleg");
+  return r;
 }

@@ -1,6 +1,17 @@
 import * as THREE from "three";
-import type { BoneKey } from "../character/Character";
 import { mixamoBoneName } from "./authoring";
+import {
+  BONES,
+  EFFECTORS,
+  applyRotations,
+  contactPositions,
+  makeSkeleton,
+  type Body,
+  type Effector,
+  type Rotations,
+  type Touch,
+} from "./body";
+import { RECOVERY, solveMotion, type Frame } from "./motion";
 
 /* Semantic rig for authoring tricking motion.
  *
@@ -41,8 +52,6 @@ import { mixamoBoneName } from "./authoring";
  *            (+90 = out to the left side); elbow = flexion (hand toward the
  *            shoulder's front).
  */
-
-export type Effector = "L" | "R" | "handL" | "handR";
 
 export type Channel =
   | "heading"
@@ -111,48 +120,18 @@ const DEFAULTS: Record<Channel, number> = {
   "armR.elbow": 10,
 };
 
-/** Rest offsets of the procedural skeleton (mirrors Character.buildProcedural). */
-export const SKELETON: Record<BoneKey, { parent: BoneKey | null; offset: [number, number, number] }> = {
-  hips: { parent: null, offset: [0, 0.95, 0] },
-  spine: { parent: "hips", offset: [0, 0.1, 0] },
-  spine1: { parent: "spine", offset: [0, 0.13, 0] },
-  spine2: { parent: "spine1", offset: [0, 0.14, 0] },
-  neck: { parent: "spine2", offset: [0, 0.16, 0] },
-  head: { parent: "neck", offset: [0, 0.07, 0] },
-  leftShoulder: { parent: "spine2", offset: [0.05, 0.1, 0] },
-  leftArm: { parent: "leftShoulder", offset: [0.13, 0, 0] },
-  leftForeArm: { parent: "leftArm", offset: [0.3, 0, 0] },
-  leftHand: { parent: "leftForeArm", offset: [0.28, 0, 0] },
-  rightShoulder: { parent: "spine2", offset: [-0.05, 0.1, 0] },
-  rightArm: { parent: "rightShoulder", offset: [-0.13, 0, 0] },
-  rightForeArm: { parent: "rightArm", offset: [-0.3, 0, 0] },
-  rightHand: { parent: "rightForeArm", offset: [-0.28, 0, 0] },
-  leftUpLeg: { parent: "hips", offset: [0.1, -0.05, 0] },
-  leftLeg: { parent: "leftUpLeg", offset: [0, -0.45, 0] },
-  leftFoot: { parent: "leftLeg", offset: [0, -0.45, 0] },
-  leftToe: { parent: "leftFoot", offset: [0, 0, 0.1] },
-  rightUpLeg: { parent: "hips", offset: [-0.1, -0.05, 0] },
-  rightLeg: { parent: "rightUpLeg", offset: [0, -0.45, 0] },
-  rightFoot: { parent: "rightLeg", offset: [0, -0.45, 0] },
-  rightToe: { parent: "rightFoot", offset: [0, 0, 0.1] },
-};
-
-/** Points (in bone space) that may touch the floor (heel/ball, palm). The sole
- * sits at ankle height. `pivot` is the point a pinned effector turns around. */
-const CONTACTS: Record<Effector, { bone: BoneKey; points: [number, number, number][]; pivot: [number, number, number] }> = {
-  L: { bone: "leftFoot", points: [[0, 0, -0.05], [0, 0, 0.15]], pivot: [0, 0, 0.1] },
-  R: { bone: "rightFoot", points: [[0, 0, -0.05], [0, 0, 0.15]], pivot: [0, 0, 0.1] },
-  handL: { bone: "leftHand", points: [[0.04, 0, 0]], pivot: [0.04, 0, 0] },
-  handR: { bone: "rightHand", points: [[-0.04, 0, 0]], pivot: [-0.04, 0, 0] },
-};
-
-const G = 9.81;
 const DEG = Math.PI / 180;
 /** A foot or hand must come this close to the floor (metres) to be planted,
  * and stays planted until it rises above HOLD (a little hysteresis, so a
  * contact is not dropped for a frame while the weight shifts). */
 const TOUCH = 0.01;
 const HOLD = 0.03;
+/** Flights up to this long (seconds) keep their length; the rest is scaled. */
+const SHORT_FLIGHT = 0.6;
+const AIRTIME_SCALE = 0.62;
+/** How drawn out the run-up is where it starts and where it ends in the takeoff. */
+const CALM = 1.45;
+const RUSH = 0.8;
 
 type Key = { t: number; v: number };
 
@@ -197,7 +176,7 @@ export function sampleCurve(keys: Key[], t: number): number {
 }
 
 type Pin = { effector: Effector; t0: number; t1: number };
-type Flight = { t0: number; t1: number; travel: [number, number]; apex?: number };
+type Flight = { t0: number; t1: number; travel: [number, number] };
 
 export class Rig {
   readonly duration: number;
@@ -206,6 +185,7 @@ export class Rig {
   private flights: Flight[] = [];
   private fps: number;
   private handsTouch: boolean;
+  private timeline: { authored: number; clip: number }[] = [];
 
   constructor(duration: number, opts: { fps?: number; hands?: boolean } = {}) {
     this.duration = duration;
@@ -239,13 +219,13 @@ export class Rig {
     return this;
   }
 
-  /** Ballistic phase between normalized times u0..u1 travelling [dx, dz] metres. */
-  flight(u0: number, u1: number, opts: { travel?: [number, number]; apex?: number } = {}): this {
+  /** Ballistic phase between normalized times u0..u1 travelling [dx, dz] metres.
+   * Several of them are given in the order they happen. */
+  flight(u0: number, u1: number, opts: { travel?: [number, number] } = {}): this {
     this.flights.push({
       t0: u0 * this.duration,
       t1: u1 * this.duration,
       travel: opts.travel ?? [0, 0],
-      apex: opts.apex,
     });
     return this;
   }
@@ -256,10 +236,10 @@ export class Rig {
   }
 
   /** Local rotation of every bone at time t (seconds). */
-  localRotations(t: number): Record<BoneKey, THREE.Quaternion> {
+  localRotations(t: number): Rotations {
     const v = (ch: Channel) => this.value(ch, t);
-    const out = {} as Record<BoneKey, THREE.Quaternion>;
-    for (const k of Object.keys(SKELETON) as BoneKey[]) out[k] = new THREE.Quaternion();
+    const out = {} as Rotations;
+    for (const k of BONES) out[k] = new THREE.Quaternion();
 
     // hips: heading · tilted spin · pitch · roll · twist
     const tilt = v("tilt");
@@ -304,103 +284,142 @@ export class Rig {
       out[arm]
         .copy(rotY(v(`${name}.az`)))
         .multiply(rotX(-v(`${name}.el`)))
-        .multiply(rotY(v(`${name}.turn`)))
+        // The upper arm swings the short way from hanging, so the elbow keeps
+        // folding to the front of the body wherever the arm points.
+        .multiply(rotY(v(`${name}.turn`) - v(`${name}.az`)))
         .multiply(rotZ(-90 * sign));
+      // The collarbone lifts and rolls with the arm, up to 30° when it is overhead.
+      const raise = Math.max(0, Math.min(180, v(`${name}.el`)) - 30) * 0.2;
+      const shoulder = out[side === "L" ? "leftShoulder" : "rightShoulder"].copy(rotZ(sign * raise));
+      out[arm].premultiply(shoulder.clone().invert());
       out[fore].copy(rotY(-sign * v(`${name}.elbow`)));
     }
     return out;
   }
 
-  build(name: string, boneNameLookup: (k: BoneKey) => string = mixamoBoneName): THREE.AnimationClip {
-    const D = this.duration;
-    const times = this.sampleTimes();
-    const skel = makeSkeleton();
-    const rots: Record<BoneKey, number[]> = {} as Record<BoneKey, number[]>;
-    for (const k of Object.keys(SKELETON) as BoneKey[]) rots[k] = [];
-    const hipsPos: number[] = [];
+  /** Seconds a flight takes in the clip. Authored airtimes are drawn out so that
+   * the poses have room; a body thrown that long would rise over a metre, so
+   * they are brought back to what a tricker reaches (0.6 to 0.9 s). */
+  private airtime(f: Flight): number {
+    const T = f.t1 - f.t0;
+    return T <= SHORT_FLIGHT ? T : SHORT_FLIGHT + (T - SHORT_FLIGHT) * AIRTIME_SCALE;
+  }
 
-    // Landing heights are needed before each flight starts.
-    const landingY = this.flights.map((f) => this.groundedY(skel, f.t1));
+  /** Clip time (seconds) of an authored time: the run-up starts slowly and
+   * gathers speed towards the first takeoff, and flights get their airtime. */
+  private tempo(t: number): number {
+    let out = t;
+    const first = this.flights[0]?.t0 ?? 0;
+    if (first > 0) {
+      const x = Math.min(1, t / first);
+      out += first * x * (CALM - 1 + ((RUSH - CALM) * x) / 2);
+    }
+    for (const f of this.flights) {
+      const cut = f.t1 - f.t0 - this.airtime(f);
+      out -= cut * Math.min(1, Math.max(0, (t - f.t0) / (f.t1 - f.t0)));
+    }
+    return round6(out);
+  }
+
+  /** Clip time (seconds) of a normalized authoring time in the built clip. */
+  clipTime(u: number): number {
+    const t = u * this.duration;
+    const k = this.timeline.findIndex((x) => x.authored >= t - 1e-6);
+    const b = this.timeline[k];
+    const a = this.timeline[Math.max(k - 1, 0)];
+    const s = b.authored > a.authored ? Math.min(1, (t - a.authored) / (b.authored - a.authored)) : 1;
+    return a.clip + (b.clip - a.clip) * s;
+  }
+
+  /** Length of the built clip: the action plus the recovery after it, rounded
+   * up to a twentieth of a second. */
+  get clipDuration(): number {
+    return round6(Math.ceil((this.tempo(this.duration) + RECOVERY) * 20 - 1e-6) / 20);
+  }
+
+  /** The clip for a body of these measures. */
+  build(name: string, body: Body): THREE.AnimationClip {
+    const authored = this.sampleTimes();
+    const frames = this.contactFrames(authored, body);
+    const flights = this.flights.map((f) => ({ t0: this.tempo(f.t0), t1: this.tempo(f.t1) }));
+    const plants = this.pins.flatMap(({ effector, t0, t1 }) =>
+      effector === "handL" || effector === "handR" ? [{ hand: effector, t0: this.tempo(t0), t1: this.tempo(t1) }] : [],
+    );
+    solveMotion(body, frames, flights, { plants, fps: this.fps, end: this.clipDuration });
+
+    this.timeline = authored.map((t, i) => ({ authored: t, clip: frames[i].t }));
+
+    const times = frames.map((f) => f.t);
+    const tracks: THREE.KeyframeTrack[] = BONES.map(
+      (k) =>
+        new THREE.QuaternionKeyframeTrack(
+          `${mixamoBoneName(k)}.quaternion`,
+          times.slice(),
+          frames.flatMap((f) => f.local[k].toArray()),
+        ),
+    );
+    tracks.push(
+      new THREE.VectorKeyframeTrack(
+        `${mixamoBoneName("hips")}.position`,
+        times.slice(),
+        frames.flatMap((f) => f.hips.toArray()),
+      ),
+    );
+    return new THREE.AnimationClip(name, this.clipDuration, tracks);
+  }
+
+  /** The authored poses, with the hips placed so that contacts stay on the floor. */
+  private contactFrames(times: number[], body: Body): Frame[] {
+    const skel = makeSkeleton(body);
+    const frames: Frame[] = [];
+    const { flights } = this;
 
     let xz = new THREE.Vector2(0, 0);
-    let planted: Effector | null = null;
+    let y = 0;
+    let planted = null as Effector | null;
     let anchor = new THREE.Vector2();
-    let prevRel: Record<Effector, Contact> | null = null;
-    // Where the flight starts, and where and when the takeoff foot let go of the floor.
-    let flightStart: { xz: THREE.Vector2; y: number; releaseU: number; releaseXZ: THREE.Vector2 | null } | null = null;
-    let lastY = 0;
+    let prevRel: Record<Effector, Touch> | null = null;
+    let takeoff: THREE.Vector2 | null = null;
 
     for (const t of times) {
       const local = this.localRotations(t);
       applyRotations(skel, local);
-      const rel = contactPositions(skel);
+      const rel = contactPositions(body, skel);
 
-      const fi = this.flights.findIndex((f) => t > f.t0 + 1e-9 && t < f.t1 - 1e-9);
-      let y: number;
-      if (fi >= 0) {
-        const f = this.flights[fi];
-        if (!flightStart) flightStart = { xz: xz.clone(), y: lastY, releaseU: 0, releaseXZ: null };
-        const T = f.t1 - f.t0;
-        const u = (t - f.t0) / T;
-        const apex = f.apex ?? (G * T * T) / 8;
-        const y0 = flightStart.y;
-        const y1 = landingY[fi];
-        y = y0 + (y1 - y0) * u + 4 * apex * u * (1 - u);
-        const end = new THREE.Vector2(flightStart.xz.x + f.travel[0], flightStart.xz.y + f.travel[1]);
-        if (planted && !flightStart.releaseXZ && rel[planted].y + y <= HOLD) {
-          // The takeoff foot rolls off the floor rather than sliding: it stays
-          // put until it has risen clear, then the flight carries on to its end.
-          xz = anchor.clone().sub(rel[planted].xz);
-          flightStart.releaseU = u;
-        } else {
-          if (!flightStart.releaseXZ) {
-            flightStart.releaseXZ =
-              flightStart.releaseU > 0 ? xz.clone() : flightStart.xz.clone();
-          }
-          const from = flightStart.releaseXZ;
-          const k = (u - flightStart.releaseU) / (1 - flightStart.releaseU);
-          xz = from.clone().add(end.clone().sub(from).multiplyScalar(k));
-          planted = null;
-        }
+      const flight = flights.findIndex((f) => t > f.t0 + 1e-9 && t < f.t1 - 1e-9);
+      if (flight >= 0) {
+        // Only the ends matter here: solveMotion puts the body on its parabola.
+        const f = flights[flight];
+        takeoff ??= xz;
+        const u = (t - f.t0) / (f.t1 - f.t0);
+        xz = new THREE.Vector2(takeoff.x + f.travel[0] * u, takeoff.y + f.travel[1] * u);
+        planted = null;
       } else {
         // Touchdown sample: finish the flight's travel exactly before planting.
-        const ended = this.flights.find((f) => Math.abs(t - f.t1) < 1e-9);
-        if (ended && flightStart) {
-          xz = new THREE.Vector2(flightStart.xz.x + ended.travel[0], flightStart.xz.y + ended.travel[1]);
+        const ended = flights.find((f) => Math.abs(t - f.t1) < 1e-9);
+        if (ended && takeoff) {
+          xz = new THREE.Vector2(takeoff.x + ended.travel[0], takeoff.y + ended.travel[1]);
         }
-        flightStart = null;
-        const lowest = this.lowestContact(rel);
+        takeoff = null;
+        const lowest = rel[this.lowestEffector(rel)].y;
         y = -lowest;
         // Keep one planted foot or hand fixed: the pinned one once it touches,
         // otherwise the one already planted while it stays down, otherwise the lowest.
-        const height = (e: Effector) => (this.canTouch(e) ? rel[e].y - lowest : Infinity);
         const pinned = this.pins.find((p) => t >= p.t0 - 1e-9 && t <= p.t1 + 1e-9)?.effector ?? null;
         const effector: Effector =
-          pinned && height(pinned) <= (pinned === planted ? HOLD : TOUCH)
+          pinned && this.canTouch(pinned) && rel[pinned].y - lowest <= (pinned === planted ? HOLD : TOUCH)
             ? pinned
-            : planted && height(planted) <= HOLD
+            : planted && rel[planted].y - lowest <= HOLD
               ? planted
               : this.lowestEffector(rel);
         if (effector !== planted) anchor = xz.clone().add(prevRel ? prevRel[effector].xz : rel[effector].xz);
         xz = anchor.clone().sub(rel[effector].xz);
         planted = effector;
       }
-      lastY = y;
       prevRel = rel;
-
-      for (const k of Object.keys(SKELETON) as BoneKey[]) {
-        const q = local[k];
-        rots[k].push(q.x, q.y, q.z, q.w);
-      }
-      hipsPos.push(xz.x, y, xz.y);
+      frames.push({ t: this.tempo(t), local, hips: new THREE.Vector3(xz.x, y, xz.y), flight });
     }
-
-    const tracks: THREE.KeyframeTrack[] = [];
-    for (const k of Object.keys(SKELETON) as BoneKey[]) {
-      tracks.push(new THREE.QuaternionKeyframeTrack(`${boneNameLookup(k)}.quaternion`, times.slice(), rots[k]));
-    }
-    tracks.push(new THREE.VectorKeyframeTrack(`${boneNameLookup("hips")}.position`, times.slice(), hipsPos));
-    return new THREE.AnimationClip(name, D, tracks);
+    return frames;
   }
 
   private sampleTimes(): number[] {
@@ -421,68 +440,15 @@ export class Rig {
       .sort((a, b) => a - b);
   }
 
-  private groundedY(skel: Skeleton, t: number): number {
-    applyRotations(skel, this.localRotations(t));
-    return -this.lowestContact(contactPositions(skel));
-  }
-
-  private lowestContact(rel: Record<Effector, Contact>): number {
-    return rel[this.lowestEffector(rel)].y;
-  }
-
   private canTouch(e: Effector): boolean {
     return this.handsTouch || e === "L" || e === "R";
   }
 
-  private lowestEffector(rel: Record<Effector, Contact>): Effector {
+  private lowestEffector(rel: Record<Effector, Touch>): Effector {
     let best: Effector = "L";
-    for (const e of Object.keys(CONTACTS) as Effector[]) if (this.canTouch(e) && rel[e].y < rel[best].y) best = e;
+    for (const e of EFFECTORS) if (this.canTouch(e) && rel[e].y < rel[best].y) best = e;
     return best;
   }
-}
-
-type Skeleton = Record<BoneKey, THREE.Object3D>;
-type Contact = { xz: THREE.Vector2; y: number };
-
-function makeSkeleton(): Skeleton {
-  const nodes = {} as Skeleton;
-  for (const k of Object.keys(SKELETON) as BoneKey[]) {
-    const o = new THREE.Object3D();
-    o.name = k;
-    nodes[k] = o;
-  }
-  for (const k of Object.keys(SKELETON) as BoneKey[]) {
-    const def = SKELETON[k];
-    if (def.parent) nodes[def.parent].add(nodes[k]);
-    nodes[k].position.set(...def.offset);
-  }
-  // Hips are solved separately; evaluate the skeleton with hips at the origin.
-  nodes.hips.position.set(0, 0, 0);
-  return nodes;
-}
-
-function applyRotations(skel: Skeleton, local: Record<BoneKey, THREE.Quaternion>) {
-  for (const k of Object.keys(SKELETON) as BoneKey[]) skel[k].quaternion.copy(local[k]);
-  skel.hips.updateMatrixWorld(true);
-}
-
-/** Lowest point (y) and pivot point (xz) of each effector, relative to the hips origin. */
-function contactPositions(skel: Skeleton): Record<Effector, Contact> {
-  const out = {} as Record<Effector, Contact>;
-  const tmp = new THREE.Vector3();
-  for (const e of Object.keys(CONTACTS) as Effector[]) {
-    const c = CONTACTS[e];
-    let y = Infinity;
-    for (const p of c.points) {
-      tmp.set(...p);
-      skel[c.bone].localToWorld(tmp);
-      y = Math.min(y, tmp.y);
-    }
-    tmp.set(...c.pivot);
-    skel[c.bone].localToWorld(tmp);
-    out[e] = { xz: new THREE.Vector2(tmp.x, tmp.z), y };
-  }
-  return out;
 }
 
 const AX = new THREE.Vector3(1, 0, 0);
