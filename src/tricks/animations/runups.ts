@@ -377,7 +377,7 @@ export const lunge: StepIn = {
     { foot: "L", time: 0.38 },
     { foot: "R", time: 0.4, yaw: 50, pose: { ...reachUp, ...torso(0, 0, 0) } },
   ],
-  speed: 1.3,
+  speed: 2,
   direction: 90,
 };
 
@@ -404,13 +404,12 @@ export const leanBackStep: StepIn = {
   curve: 25,
 };
 
-/** Two steps into the crouch of the scoots, round to the left. */
+/** Two steps into the lunge of the scoots. */
 export const scootStep: StepIn = {
   steps: [
     { foot: "R", time: 0.36 },
     { foot: "L", time: 0.34 },
   ],
-  speed: 1.4,
-  direction: 40,
-  curve: 40,
+  speed: 1.6,
+  direction: 90,
 };

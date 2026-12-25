@@ -10,7 +10,7 @@ import {
   type Effector,
   type Touch,
 } from "./body";
-import { RECOVERY, solveMotion, type Frame } from "./motion";
+import { RECOVERY, solveMotion, type Frame, type Spot } from "./motion";
 import { DEFAULTS, PoseTrack, type Pose } from "./pose";
 import { arrival, moments, type Moments, type RunUp, type StepIn, type Through } from "./runup";
 
@@ -51,7 +51,7 @@ const HOLD = 0.03;
 const SHORT_FLIGHT = 0.6;
 const AIRTIME_SCALE = 0.62;
 
-type Pin = { effector: Effector; t0: number; t1: number };
+type Pin = { effector: Effector; t0: number; t1: number; spot?: Spot };
 type Flight = { t0: number; t1: number; travel: [number, number] };
 type Entry = { from: number; spec: StepIn; until: number; time: number };
 
@@ -84,9 +84,10 @@ export class Rig {
     return this;
   }
 
-  /** Keep an effector planted between normalized times u0..u1. */
-  pin(effector: Effector, u0: number, u1: number): this {
-    this.pins.push({ effector, t0: u0 * this.duration, t1: u1 * this.duration });
+  /** Keep an effector planted between normalized times u0..u1. Around the time on
+   * the hands, `spot` says where; otherwise that follows from the poses. */
+  pin(effector: Effector, u0: number, u1: number, spot?: Spot): this {
+    this.pins.push({ effector, t0: u0 * this.duration, t1: u1 * this.duration, spot });
     return this;
   }
 
@@ -179,12 +180,12 @@ export class Rig {
     const authored = this.sampleTimes().filter((t) => t >= from - 1e-9);
     const frames = this.contactFrames(authored, body);
     const flights = this.flights.map((f) => ({ t0: this.tempo(f.t0), t1: this.tempo(f.t1) }));
-    const plants = this.pins.flatMap(({ effector, t0, t1 }) =>
-      effector === "handL" || effector === "handR" ? [{ hand: effector, t0: this.tempo(t0), t1: this.tempo(t1) }] : [],
-    );
+    const pins = this.pins.map((p) => ({ ...p, t0: this.tempo(p.t0), t1: this.tempo(p.t1) }));
+    const plants = pins.flatMap(({ effector, ...p }) => (effector === "handL" || effector === "handR" ? [{ hand: effector, ...p }] : []));
+    const steps = pins.flatMap(({ effector, t0, t1, spot }) => (spot && (effector === "L" || effector === "R") ? [{ foot: effector, t0, t1, spot }] : []));
     const spec = this.lead ?? this.entry?.spec;
     const lead = spec ? { spec, pose: this.track.pose(from) } : null;
-    const before = solveMotion(body, frames, flights, { plants, fps: this.fps, end: this.clipDuration, lead });
+    const before = solveMotion(body, frames, flights, { plants, steps, fps: this.fps, end: this.clipDuration, lead });
 
     this.timeline = authored.map((t, i) => ({ authored: t, clip: frames[i].t }));
     if (lead) this.timeline.unshift({ authored: 0, clip: 0 });

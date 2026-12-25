@@ -36,6 +36,9 @@ describe.each([
     ballR: THREE.Vector3;
     palmL: THREE.Vector3;
     palmR: THREE.Vector3;
+    /** how straight each arm is: from the shoulder to the wrist, as a share of its length */
+    armL: number;
+    armR: number;
     /** how far each thigh has swung up behind the body (see thighExtension) */
     extL: number;
     extR: number;
@@ -55,6 +58,9 @@ describe.each([
     if (d.z >= 0 || Math.abs(d.x) > 0.71) return 0;
     return (Math.atan2(-d.z, -d.y) * 180) / Math.PI;
   }
+
+  const straightness = (shoulder: THREE.Object3D, wrist: THREE.Object3D) =>
+    shoulder.getWorldPosition(new THREE.Vector3()).distanceTo(wrist.getWorldPosition(new THREE.Vector3())) / (body.upperArm + body.forearm);
 
   /** Samples are read only, so every clip is built and played once per rate. */
   const sampled = new Map<string, Sample[]>();
@@ -105,6 +111,8 @@ describe.each([
         ballR: effectorPivot(figure, "R"),
         palmL: effectorPivot(figure, "handL"),
         palmR: effectorPivot(figure, "handR"),
+        armL: straightness(b.leftArm, b.leftHand),
+        armR: straightness(b.rightArm, b.rightHand),
         extL: thighExtension(b.leftUpLeg, b.leftLeg, pelvisInverse),
         extR: thighExtension(b.rightUpLeg, b.rightLeg, pelvisInverse),
       });
@@ -603,6 +611,66 @@ describe.each([
     });
   });
 
+  describe.each(["cartwheel", "one-handed-cartwheel", "roundoff", "scoot", "scoot-hyper", "master-swing"])("%s", (id) => {
+    it("carries the body on almost straight arms, the head clear of the floor", () => {
+      const onHands = sampleClip(byId(id)).filter((s) => Math.min(s.left, s.right) > 0.05 && Math.min(s.handL, s.handR) < 0.02);
+      expect(onHands.length, "the hands carry the body alone").toBeGreaterThan(5);
+      for (const s of onHands) {
+        if (s.handL < 0.02) expect(s.armL, `t=${s.t.toFixed(2)}: left arm`).toBeGreaterThan(0.85);
+        if (s.handR < 0.02) expect(s.armR, `t=${s.t.toFixed(2)}: right arm`).toBeGreaterThan(0.85);
+        expect(s.head, `t=${s.t.toFixed(2)}: head`).toBeGreaterThan(0.25);
+      }
+    });
+  });
+
+  describe("cartwheel", () => {
+    it("swings the legs over one after the other and lands them the same way, right then left", () => {
+      const samples = sampleClip(byId("cartwheel"));
+      expect(samples.some(inverted)).toBe(true);
+      const [handL] = contacts(samples, (s) => s.handL)[0];
+      const [handR] = contacts(samples, (s) => s.handR)[0];
+      expect(handL, "left hand first").toBeLessThan(handR);
+      const footR = contacts(samples, (s) => s.right).find(([i]) => i > handR)!;
+      const footL = contacts(samples, (s) => s.left).find(([i]) => i > handR)!;
+      expect(samples[footL[0]].t - samples[footR[0]].t, "the left foot follows the right one").toBeGreaterThan(0.15);
+      expect(samples[footR[0]].left, "the left leg is still on its way over").toBeGreaterThan(0.8);
+      const apart = Math.max(...samples.slice(handR, footR[0]).map((s) => s.ballL.distanceTo(s.ballR)));
+      expect(apart, "legs wide open over the hands").toBeGreaterThan(1.2);
+    });
+  });
+
+  describe("scoot", () => {
+    it("steps over the left hand alone: the left foot lands beside it, the right leg goes over the top", () => {
+      const samples = sampleClip(byId("scoot"));
+      const hand = contacts(samples, (s) => s.handL);
+      expect(hand, "one left-hand contact").toHaveLength(1);
+      const [handDown, handUp] = hand[0];
+      expect(Math.min(...samples.map((s) => s.handR)), "right hand stays off the floor").toBeGreaterThan(0.1);
+      expect(samples[handDown].right, "the hand reaches the floor out of the lunge").toBeLessThan(0.03);
+      const footL = contacts(samples, (s) => s.left).find(([i]) => i > handDown)!;
+      expect(footL[0], "left foot down before the hand leaves").toBeLessThanOrEqual(handUp);
+      expect(samples[footL[0]].ballL.distanceTo(samples[footL[0]].palmL), "beside the hand").toBeLessThan(0.45);
+      const over = samples.slice(handDown, handUp + 1).some((s) => s.right > s.hips.y + 0.6);
+      expect(over, "the straight right leg over the hips").toBe(true);
+      const last = samples[samples.length - 1];
+      expect(Math.abs(last.yaw + 90), "faces back the way it came (-X)").toBeLessThan(15);
+      expect(last.ballR.x, "right leg behind the left one").toBeGreaterThan(last.ballL.x + 0.2);
+    });
+  });
+
+  describe("masterscoot", () => {
+    it("goes over both hands, higher than the scoot, and lands on the left foot", () => {
+      const samples = sampleClip(byId("master-swing"));
+      const [handL] = contacts(samples, (s) => s.handL);
+      const [handR] = contacts(samples, (s) => s.handR);
+      expect(handL[0], "left hand first").toBeLessThan(handR[0]);
+      const footL = contacts(samples, (s) => s.left).find(([i]) => i > handL[1])!;
+      expect(footL[0], "left foot down as the right hand leaves").toBeLessThanOrEqual(handR[1] + 2);
+      const height = (id: string) => Math.max(...sampleClip(byId(id)).filter(inverted).map((s) => s.hips.y));
+      expect(height("master-swing")).toBeGreaterThan(height("scoot"));
+    });
+  });
+
   describe("roundoff", () => {
     it("places the left hand, then the right, and lands on both feet at once facing back the way it came", () => {
       const samples = sampleClip(byId("roundoff"));
@@ -616,6 +684,11 @@ describe.each([
       const left = contacts(samples, (s) => s.left).find(([i]) => i > end)!;
       const right = contacts(samples, (s) => s.right).find(([i]) => i > end)!;
       expect(Math.abs(left[0] - right[0]), "both feet touch down together").toBeLessThanOrEqual(1);
+      const together = samples.slice(handR[0], left[0]).findIndex((s) => s.ballL.distanceTo(s.ballR) < 0.3 && inverted(s));
+      expect(together, "the legs meet over the hands").toBeGreaterThan(-1);
+      const touch = samples[left[0]];
+      expect(touch.head - touch.hips.y, "lands piked, the trunk level").toBeLessThan(0.15);
+      expect(samples.slice(left[0]).some((s) => s.head - s.hips.y > 0.5), "then the chest comes up").toBe(true);
       const last = samples[samples.length - 1];
       expect(Math.abs(last.yaw + 90), "faces back along the cartwheel line (-X)").toBeLessThan(15);
       expect(last.hips.x - samples[0].hips.x, "travels to the left").toBeGreaterThan(1);
