@@ -177,102 +177,105 @@ export function buildAerialTwist(): Rig {
   return r;
 }
 
-/** Scoot timing (normalized): the body tips forward from `dive` to `hand`, the
- * left hand takes the weight from the right foot at `push`, and the left foot lands at `land`. */
-const SCOOT = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.515 };
-/** The scoots begin with the right foot planted, the left leg up and the body on its way down. */
-const crouching: Pose = { heading: 8, pitch: 13, ...legL(55, 13, 72), ...legR(30, -10, 40), ...torso(12, 0, 0), ...armL(45, 55, 10), ...armR(30, -95, 15) };
+/** The scoots travel along +X like a low cartwheel to the left. The right foot
+ * is planted turned away from where they go and the left one steps past it, so
+ * that the body is wound up to the right (twist past -90) over a deep lunge. It
+ * unwinds onto the left hand beside the left foot, both legs leave the floor
+ * together and the right one swings high over the top. */
+const SCOOT_IN: [number, Pose][] = [
+  [0, { heading: 90, pitch: 4, twist: -55, ...legL(-24, 25, 50), ...legR(17, 32, 18), ...torso(10, 0, 0), ...armL(50, 40, 20), ...armR(40, -60, 20), ...head(0, 35) }],
+  [0.14, { pitch: 2, twist: -100, ...legL(64, 20, 78, -20, 10), ...legR(48, 16, 71), ...torso(14, 0, 0), ...armL(65, 75, 15), ...armR(60, -50, 15), ...head(0, 55) }],
+  [0.27, { pitch: 0, twist: -128, ...legL(57, 71, 62, -50, 30), ...legR(72, 6, 94), ...torso(18, 0, 10), ...armL(72, 104, 8), ...armR(78, -40, 10), ...head(0, 65) }],
+  [0.36, { pitch: 14, twist: -112, ...legL(66, 38, 92, -60, 30), ...legR(72, -5, 99, 0, 15), ...torso(14, 14, 14), ...armL(78, 96, 4), ...armR(92, -70, 6), ...head(0, 55) }],
+  [0.45, { pitch: 48, twist: -94, ...legL(117, 25, 114, -60, 35), ...legR(56, 61, 77, 0, 35), ...torso(10, 30, 8), ...armL(92, 90, 2), ...armR(98, -88, 4), ...head(-6, 30) }],
+];
 
-/** Scoot: crouch on the right leg, drop onto the left hand, push off the
- * right foot and swing the right leg around while turning 180° over the hand,
- * then land on the left foot with the right leg behind. Each pin starts when
- * that hand or foot actually reaches the floor, so nothing slides. */
+/** The rest of the scoot: both legs off the floor on the left hand alone, the
+ * right one straight up and over, the left one tucked under it and down close to
+ * the hand, which then pushes off; the right leg sweeps down behind and lifts the
+ * chest. */
+const SCOOT_OVER: [number, Pose][] = [
+  [0.53, { pitch: 64, twist: -90, ...legL(134, 47, 122, -30, 25), ...legR(54, 96, 38, 0, 45), ...torso(8, 24, 0), ...armL(88, 90, 16), ...armR(86, -90, 4), ...head(-10, 10) }],
+  [0.61, { pitch: 86, roll: 0, twist: -90, ...legL(134, 44, 124, 0, 25), ...legR(26, 87, 8, -40, 30), ...torso(10, 12, 0), ...armL(97, 90, 20), ...armR(70, -90, 6), ...head(-10, 0) }],
+  [0.68, { pitch: 99, roll: -6, twist: -90, ...legL(138, 40, 104, 0, 10), ...legR(-8, 120, 4, -130, 30), ...torso(14, 13, 0), ...armL(111, 90, 26), ...armR(54, -90, 8) }],
+  [0.77, { pitch: 123, roll: -18, twist: -95, ...legL(132, 40, 12, 0, 30), ...legR(-30, 94, 4, -180, 30), ...torso(14, 10, 0), ...armL(118, 84, 36), ...armR(48, -80, 12) }],
+  [0.85, { pitch: 160, roll: -22, twist: -112, ...legL(136, 22, 8, 0, 15), ...legR(-34, 110, 6, -180, 30), ...torso(18, 8, 0), ...armL(138, 90, 28), ...armR(60, -60, 20) }],
+  [0.93, { pitch: 210, roll: -14, twist: -140, ...legL(130, 4, 14), ...legR(-30, 135, 8, -180, 30), ...torso(18, 4, 0), ...armL(125, 70, 20), ...armR(66, -70, 20), ...head(-6, 0) }],
+  [1.02, { pitch: 258, roll: 0, twist: -163, ...legL(102, -8, 22), ...legR(-20, 160, 8, -180, 30), ...torso(16, 0, 0), ...armL(100, 60, 16), ...armR(66, -72, 18), ...head(-10, 0) }],
+  [1.12, { pitch: 302, twist: -176, ...legL(64, 0, 22), ...legR(-8, 168, 20, -180, 20), ...torso(12, 0, 0), ...armL(100, 70, 16), ...armR(88, -70, 16), ...head(-10, 0) }],
+  [1.26, { pitch: 346, twist: -180, ...legL(28, 4, 30), ...legR(20, 172, 30, -180, 20), ...torso(6, 0, 0), ...armsWide, ...head(-4, 0) }],
+];
+
+/** Scoot: right foot, left hand, left foot, and the right leg stays behind. */
 export function buildScoot(): Rig {
   const D = 2;
   const r = new Rig(D, { hands: true });
-  r.stepIn(0.12, crouching, scootStep, SCOOT.hand, 0.74);
-  r.pin("R", 0.12, SCOOT.push);
-  r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
-  r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
-  r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
-  // Only the body tipping forward moves between DIVE and HAND: the hand comes
-  // straight down while the pushing foot is planted, takes the weight, and the
-  // same tip then lifts the foot off; the turn speeds up only after that.
-  const still = { heading: 88, ...legR(55, -22, 80, 0, 35), ...torso(58, 0, 18), ...armL(175, 42, 0) };
-  r.at(SCOOT.dive, { ...still, pitch: 71 });
-  r.at(SCOOT.hand, { ...still, pitch: 76 });
-  r.pin("handL", SCOOT.push, SCOOT.land);
-  r.at(0.5, { heading: 130, pitch: 76, ...legL(130, 36, 142, 0, 15), ...legR(15, -30, 40, 0, 30), ...torso(55, 0, 15), ...armL(175, 45, 0), ...armR(70, -110, 25), ...head(-30, 20) });
-  r.at(0.58, { heading: 175, pitch: 50, ...legL(75, 25, 60), ...legR(-30, -35, 10), ...torso(30, 0, 10), ...armL(160, 55, 5), ...armR(85, -90, 20), ...head(-20, 10) });
-  r.at(0.64, { heading: 198, pitch: 25, ...legL(45, 15, 35), ...legR(-35, -30, 20), ...torso(15, 0, 0), ...armL(100, 60, 20), ...armR(100, -60, 20), ...head(-15, 0) });
-  r.pin("L", SCOOT.land, 1);
-  r.at(0.76, { heading: 205, pitch: 20, ...legL(40, 10, 40), ...legR(-30, -20, 30), ...torso(15, 0, 0), ...armsWide });
-  r.at(1, { heading: 210, pitch: 0, ...legL(15, 5, 30), ...legR(-25, -10, 45, 0, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.stepIn(0, SCOOT_IN[0][1], scootStep);
+  for (const [t, pose] of [...SCOOT_IN, ...SCOOT_OVER]) r.at(t / D, pose);
+  r.at(1, { pitch: 360, ...legL(15, 5, 30), ...legR(25, 170, 45, -180, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.pin("R", 0, 0.53 / D);
+  r.pin("L", 0.77 / D, 1, { from: "R", by: [1.3, 0.25] });
+  r.pin("handL", 0.45 / D, 0.88 / D, { from: "R", by: [1.05, 0.1] });
   return r;
 }
 
-/** When the masterscoot's left hand goes down as its right foot leaves, comes
- * off again, the right hand has the weight and the left foot lands (normalized time). */
-const MASTER = { push: 0.375, off: 0.47, second: 0.485, land: 0.58 };
+/** The masterscoot along +X: over the right foot the left leg swings from the
+ * front all the way back while the body tips to the left, onto the left hand and
+ * then the right one; the hips pass high over them, the left leg tucks through
+ * and lands, and the right one goes over the top. */
+const MASTER: [number, Pose][] = [
+  [0, { heading: 90, pitch: 4, twist: -60, ...legL(48, 10, 60), ...legR(10, 50, 16), ...torso(6, 0, 0), ...armL(60, 60, 20), ...armR(50, -90, 20), ...head(0, 30) }],
+  [0.15, { pitch: 12, twist: -78, ...legL(4, 20, 50), ...legR(26, 52, 35), ...torso(12, 0, 0), ...armL(75, 85, 12), ...armR(70, -90, 14), ...head(0, 45) }],
+  [0.29, { pitch: 36, twist: -88, ...legL(-30, 30, 34, 0, 20), ...legR(56, 75, 63, 0, 10), ...torso(16, 14, 0), ...armL(95, 90, 5), ...armR(110, -90, 8), ...head(-4, 40) }],
+  [0.41, { pitch: 64, twist: -92, ...legL(-18, 50, 40, 0, 30), ...legR(68, 92, 52, 0, 30), ...torso(12, 24, 0), ...armL(94, 82, 2), ...armR(150, -85, 5), ...head(-10, 20) }],
+  [0.51, { pitch: 88, twist: -91, ...legL(20, 62, 50, 0, 30), ...legR(46, 92, 6, -30, 45), ...torso(8, 20, 0), ...armL(103, 82, 4), ...armR(160, -88, 4), ...head(-12, 0) }],
+  [0.6, { pitch: 116, twist: -92, ...legL(84, 62, 92, 0, 20), ...legR(-12, 100, 4, -110, 30), ...torso(8, 24, 0), ...armL(122, 95, 10), ...armR(198, -88, 2) }],
+  [0.69, { pitch: 147, twist: -101, ...legL(146, 58, 122, 0, 10), ...legR(-30, 92, 2, -180, 30), ...torso(8, 26, 0), ...armL(152, 100, 26), ...armR(219, -46, 2) }],
+  [0.79, { pitch: 181, twist: -121, ...legL(158, 10, 96, 0, 10), ...legR(-32, 112, 4, -180, 30), ...torso(8, 6, 0), ...armL(150, 80, 30), ...armR(185, -15, 48) }],
+  [0.88, { pitch: 214, twist: -142, ...legL(144, -32, 53, 0, 20), ...legR(-32, 134, 20, -180, 30), ...torso(10, 0, 0), ...armL(125, 70, 20), ...armR(135, 10, 70), ...head(-8, 0) }],
+  [0.97, { pitch: 250, twist: -160, ...legL(112, -20, 26, 0, 15), ...legR(-22, 160, 16, -180, 30), ...torso(14, 0, 0), ...armL(105, 65, 16), ...armR(110, -20, 30), ...head(-10, 0) }],
+  [1.08, { pitch: 299, twist: -175, ...legL(68, -4, 24), ...legR(-8, 168, 20, -180, 20), ...torso(12, 0, 0), ...armL(100, 70, 16), ...armR(98, -60, 20) }],
+  [1.24, { pitch: 346, twist: -180, ...legL(28, 4, 30), ...legR(20, 172, 30, -180, 20), ...torso(6, 0, 0), ...armsWide, ...head(-4, 0) }],
+];
 
-/** Masterscoot: from the hyper landing (right foot down, left leg in front)
- * the left leg swings back, the left hand and then the right hand go down and
- * the body passes more inverted than in the scoot, like a cartwheel, before the
- * left foot lands with the right leg behind. */
+/** Masterscoot: from the hyper landing (right foot down, left leg in front),
+ * both hands and nearly the height of a cartwheel, onto the left foot. */
 export function buildMasterscoot(): Rig {
-  const D = 2.2;
+  const D = 2;
   const r = new Rig(D, { hands: true });
-  r.stepIn(
-    0.18,
-    { heading: 13, pitch: 14, ...legL(-30, 20, 40), ...legR(33, -5, 43), ...torso(20, 0, 0), ...armL(72, 52, 18), ...armR(63, -116, 20) },
-    scootStep,
-    0.4,
-    0.5,
-  );
-  r.pin("R", 0.18, MASTER.push);
-  r.at(0.3, { heading: 35, pitch: 45, ...legL(-30, 20, 20), ...legR(50, -10, 65), ...torso(20, 0, 0), ...armL(150, 0, 5), ...armR(80, -90, 20), ...head(-20, 20) });
-  r.at(0.4, { heading: 75, pitch: 80, ...legL(-40, 25, 15), ...legR(70, -15, 95, 0, 30), ...torso(15, 0, 0), ...armL(85, 0, 0), ...armR(40, -90, 20), ...head(-25, 30) });
-  r.pin("handL", MASTER.push, MASTER.off);
-  r.at(0.46, { heading: 105, pitch: 95, ...legL(-30, 28, 10), ...legR(30, -25, 40, 0, 30), ...torso(5, 0, 0), ...armL(100, 0, 0), ...armR(125, -10, 5), ...head(-30, 20) });
-  r.pin("handR", MASTER.second, MASTER.land);
-  r.at(0.52, { heading: 135, pitch: 110, ...legL(-20, 30, 10), ...legR(-25, -35, 10), ...torso(0, 0, 10), ...armL(100, 10, 55), ...armR(118, -10, 0), ...head(-30, 20) });
-  r.at(0.57, { heading: 160, pitch: 92, ...legL(40, 25, 30), ...legR(-30, -35, 10), ...torso(0, 0, 10), ...armL(90, 10, 40), ...armR(98, -10, 0), ...head(-25, 10) });
-  r.at(0.62, { heading: 185, pitch: 62, ...legL(58, 15, 30), ...legR(-35, -30, 20), ...torso(10, 0, 0), ...armL(115, 30, 10), ...armR(125, -30, 10), ...head(-15, 0) });
-  r.at(0.68, { heading: 198, pitch: 38, ...legL(45, 12, 35), ...legR(-35, -28, 22), ...torso(12, 0, 0), ...armL(100, 60, 20), ...armR(105, -60, 20), ...head(-10, 0) });
-  r.pin("L", MASTER.land, 1);
-  r.at(0.76, { heading: 205, pitch: 25, ...legL(40, 10, 40), ...legR(-30, -20, 30), ...torso(15, 0, 0), ...armsWide });
-  r.at(1, { heading: 210, pitch: 0, ...legL(15, 5, 30), ...legR(-25, -10, 45, 0, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.stepIn(0, MASTER[0][1], scootStep);
+  for (const [t, pose] of MASTER) r.at(t / D, pose);
+  r.at(1, { pitch: 360, ...legL(15, 5, 30), ...legR(25, 170, 45, -180, -20), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.pin("R", 0, 0.5 / D);
+  r.pin("L", 0.95 / D, 1, { from: "R", by: [1.5, 0.1] });
+  r.pin("handL", 0.41 / D, 0.75 / D, { from: "R", by: [0.95, 0.12] });
+  r.pin("handR", 0.69 / D, 0.93 / D, { from: "R", by: [1.24, -0.1] });
   return r;
 }
 
-/** Scoot hyper timing (normalized), as in the scoot; the right foot lands again at `land`. */
-const SCOOT_HYPER = { dive: 0.43, push: 0.44, hand: 0.47, land: 0.533 };
+/** From the left hand to a hyper landing: both legs pass over the hand, the right
+ * one first and all the way down, while the left one comes through in front. */
+const SCOOT_HYPER: [number, Pose][] = [
+  [0.61, { pitch: 84, twist: -90, ...legL(116, 58, 116, 0, 30), ...legR(26, 87, 8, -40, 30), ...torso(10, 12, 0), ...armL(97, 90, 20), ...armR(70, -90, 6), ...head(-10, 0) }],
+  [0.7, { pitch: 104, twist: -90, ...legL(58, 74, 44, 0, 30), ...legR(-22, 100, 4, -140, 30), ...torso(14, 14, 0), ...armL(114, 90, 20), ...armR(56, -90, 8) }],
+  [0.79, { pitch: 144, twist: -98, ...legL(50, 80, 40, 0, 30), ...legR(-70, 98, 20, -180, 30), ...torso(16, 12, 0), ...armL(134, 100, 26), ...armR(48, -80, 12) }],
+  [0.86, { pitch: 188, twist: -120, ...legL(48, 90, 46, 0, 30), ...legR(-120, 116, 60, -180, 25), ...torso(16, -2, 0), ...armL(164, 60, 30), ...armR(60, -60, 20) }],
+  [0.94, { pitch: 242, twist: -150, ...legL(46, 80, 40, 0, 30), ...legR(-128, 160, 52, -180, 15), ...torso(18, -8, 0), ...armL(130, -42, 8), ...armR(75, -55, 20), ...head(-6, 0) }],
+  [1.05, { pitch: 294, twist: -170, ...legL(58, 40, 44, 0, 20), ...legR(-96, 180, 68, -180), ...torso(14, 0, 0), ...armL(105, 0, 16), ...armR(90, -65, 16), ...head(-10, 0) }],
+  [1.2, { pitch: 342, twist: -180, ...legL(70, 14, 70), ...legR(-36, 175, 38, -180), ...torso(8, 0, 0), ...armsWide, ...head(-4, 0) }],
+];
 
-/** Scoot Hyper: the scoot's drop onto the left hand and push off the right
- * foot, but the right leg swings round and lands first (hyper) while the left
- * leg stays tucked up in front. */
+/** Scoot Hyper: the scoot's way onto the left hand, but the right leg swings all
+ * the way over and lands first (hyper), with the left leg up in front. */
 export function buildScootHyper(): Rig {
   const D = 2;
   const r = new Rig(D, { hands: true });
-  r.stepIn(0.12, crouching, scootStep, SCOOT_HYPER.hand, 0.74);
-  r.pin("R", 0.12, SCOOT_HYPER.push);
-  r.at(0.16, { heading: 15, pitch: 25, ...legL(65, 15, 85), ...legR(45, -10, 60), ...torso(25, 0, 0), ...armL(80, 20, 10), ...armR(50, -100, 20) });
-  r.at(0.3, { heading: 40, pitch: 45, ...legL(110, 20, 130), ...legR(55, -10, 80), ...torso(45, 0, 10), ...armL(150, 30, 5), ...armR(70, -100, 20), ...head(-20, 20) });
-  r.at(0.42, { heading: 85, pitch: 70, ...legL(132, 34, 142, 0, 15), ...legR(70, -20, 95, 0, 30), ...torso(60, 0, 20), ...armL(175, 40, 0), ...armR(60, -110, 25), ...head(-25, 30) });
-  // As in the scoot, only the forward tip moves while the hand comes down and the foot leaves.
-  const still = { heading: 88, ...legR(55, -22, 80, 0, 35), ...torso(58, 0, 18), ...armL(175, 42, 0) };
-  r.at(SCOOT_HYPER.dive, { ...still, pitch: 71, ...legL(100, 27, 145) });
-  r.at(SCOOT_HYPER.hand, { ...still, pitch: 76 });
-  r.pin("handL", SCOOT_HYPER.push, SCOOT_HYPER.land + 0.012);
-  // Over the hand the left leg reaches back and up out of the way while the
-  // right leg, after its push, swings in under the body and lands first.
-  r.at(0.5, { heading: 130, pitch: 76, ...legL(0, 30, 90), ...legR(-10, -30, 20), ...torso(55, 0, 15), ...armL(175, 45, 0), ...armR(70, -110, 25), ...head(-30, 20) });
-  r.at(0.56, { heading: 165, pitch: 62, ...legL(-30, 25, 45), ...legR(30, -15, 40), ...torso(45, 0, 10), ...armL(172, 50, 0), ...armR(75, -105, 25), ...head(-25, 15) });
-  r.at(0.6, { heading: 185, pitch: 42, ...legL(-15, 20, 60), ...legR(32, -8, 38), ...torso(30, 0, 5), ...armL(150, 55, 5), ...armR(85, -95, 20), ...head(-20, 10) });
-  r.at(0.66, { heading: 196, pitch: 25, ...legL(40, 15, 80), ...legR(28, -5, 35), ...torso(18, 0, 0), ...armL(110, 60, 20), ...armR(100, -60, 20), ...head(-15, 0) });
-  r.pin("R", SCOOT_HYPER.land, 1);
-  r.at(0.76, { heading: 204, pitch: 15, ...legL(55, 10, 70), ...legR(20, -5, 35), ...torso(12, 0, 0), ...armsWide });
-  r.at(1, { heading: 210, pitch: 0, ...legL(55, 10, 90, 0, -30), ...legR(15, -5, 30), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.stepIn(0, SCOOT_IN[0][1], scootStep);
+  for (const [t, pose] of [...SCOOT_IN, SCOOT_OVER[0], ...SCOOT_HYPER]) r.at(t / D, pose);
+  r.at(1, { pitch: 360, ...legL(55, 10, 90, 0, -30), ...legR(-15, 175, 30, -180), ...torso(5, 0, 0), ...armsDown, ...head(0, 0) });
+  r.pin("R", 0, 0.53 / D);
+  r.pin("R", 0.94 / D, 1, { from: "R", by: [1.75, 0.08] });
+  r.pin("handL", 0.45 / D, 0.92 / D, { from: "R", by: [1.05, 0.1] });
   return r;
 }
 

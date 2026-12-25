@@ -134,6 +134,29 @@ describe("Rig", () => {
     expect(figure.bones.leftHand.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(WRIST, 2);
   });
 
+  it("sets a hand and a foot down on given spots, measured from where another foot stood", () => {
+    // A left cartwheel: left foot, left hand, right foot.
+    const legs = (l: number[], r: number[]) => ({ "L.el": l[0], "L.az": l[1], "L.knee": l[2], "R.el": r[0], "R.az": r[1], "R.knee": r[2] });
+    const arms = (l: number[], r: number[]) => ({ "armL.el": l[0], "armL.az": l[1], "armR.el": r[0], "armR.az": r[1] });
+    const rig = new Rig(1.6, { hands: true })
+      .at(0, { heading: 90, pitch: 12, ...legs([54, 4, 52], [34, -180, 16]), ...arms([162, 30], [166, -40]) })
+      .at(0.2, { pitch: 100, twist: -34, bend: 24, side: 12, ...legs([80, 22, 14], [44, -150, 4]), ...arms([135, 60], [140, -80]) })
+      .at(0.35, { pitch: 183, twist: -90, bend: 0, side: 6, ...legs([58, 80, 34], [62, -84, 8]), ...arms([158, 90], [158, -90]) })
+      .at(0.5, { pitch: 258, twist: -146, bend: 24, side: -15, ...legs([40, 146, 24], [86, -22, 22]), ...arms([120, 85], [164, -60]) })
+      .at(0.62, { pitch: 345, twist: -178, bend: 0, side: 0, ...legs([20, 174, 22], [30, -6, 30]) })
+      .at(1, { pitch: 360, twist: -180, ...legs([12, 174, 14], [12, -6, 14]) })
+      .pin("L", 0, 0.24)
+      .pin("handL", 0.2, 0.42, { from: "L", by: [0.9, -0.05] })
+      .pin("R", 0.5, 1, { from: "L", by: [2.1, 0.1] });
+    const clip = rig.build("over", MAN);
+    const at = (u: number) => figureAt(clip, rig.clipTime(u));
+    const foot = effectorPivot(at(0.1), "L");
+    const hand = at(0.3).bones.leftHand.getWorldPosition(new THREE.Vector3());
+    const landed = effectorPivot(at(0.7), "R");
+    expect([hand.x - foot.x, hand.z - foot.z].map((v) => Math.round(v * 100) / 100)).toEqual([0.9, -0.05]);
+    expect([landed.x - foot.x, landed.z - foot.z].map((v) => Math.round(v * 100) / 100)).toEqual([2.1, 0.1]);
+  });
+
   it("maps authored moments to clip times: the flight gets shorter, the rest runs as authored", () => {
     const rig = new Rig(2).pin("L", 0, 0.25).flight(0.25, 0.75, { travel: [0, 1] }).pin("L", 0.75, 1);
     rig.build("jump", MAN);

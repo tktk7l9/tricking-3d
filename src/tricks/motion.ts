@@ -6,6 +6,7 @@ import {
   contactPositions,
   makeSkeleton,
   type Body,
+  type Effector,
   type Rotations,
   type Skeleton,
 } from "./body";
@@ -63,7 +64,12 @@ export type Frame = {
   flight: number;
 };
 export type Flight = { t0: number; t1: number };
-export type Plant = { hand: "handL" | "handR"; t0: number; t1: number };
+/** A place on the floor, [x, z] metres from where a foot or hand stood last. */
+export type Spot = { from: Effector; by: [number, number] };
+/** A hand on the floor. */
+export type Plant = { hand: "handL" | "handR"; t0: number; t1: number; spot?: Spot };
+/** A foot that comes down on a given spot. */
+export type Step = { foot: "L" | "R"; t0: number; t1: number; spot: Spot };
 
 const G = 9.81;
 /** Seconds appended after the action (at least) for standing up out of the landing. */
@@ -212,24 +218,66 @@ function plantFeet(frames: Frame[], auth: Authored[]) {
 const HAND_DOWN = 0.12;
 const HAND_UP = 0.1;
 
-/** How far a hand is set down from where the poses have it towards right under
- * its shoulder, where it carries the body best. */
+/** How far a hand is set down towards right under its shoulder, where it carries
+ * the body best, when the trick does not say. */
 const UNDER = 0.5;
+
+/** Where a spot is, given by the foot or hand that stood there last before time t. */
+function placeOf(frames: Frame[], auth: Authored[], { from, by }: Spot, t: number): THREE.Vector3 {
+  let k = Math.max(frames.findIndex((f) => f.t >= t - 1e-6) - 1, 0);
+  const at = (a: Authored) => {
+    if (from === "handL" || from === "handR") return a[from].hold > 0.99 ? a[from].spot.clone() : null;
+    return a[from].low < 0.02 ? a[from].ball.clone().add(a[from].shift) : null;
+  };
+  while (k > 0 && !at(auth[k])) k--;
+  return (at(auth[k]) ?? new THREE.Vector3()).add(new THREE.Vector3(by[0], 0, by[1]));
+}
 
 /** Marks when each hand rests on the floor and where. */
 function plantHands(frames: Frame[], auth: Authored[], plants: Plant[]) {
-  for (const { hand, t0, t1 } of plants) {
-    const during = auth.filter((_, i) => frames[i].t >= t0 - 1e-6 && frames[i].t <= t1 + 1e-6);
-    const spot = new THREE.Vector3();
-    for (const s of during) spot.addScaledVector(s[hand].wrist.clone().lerp(s[hand].shoulder, UNDER), 1 / during.length);
-    spot.setY(WRIST);
+  for (const { hand, t0, t1, spot } of plants) {
+    const at = new THREE.Vector3();
+    if (spot) at.copy(placeOf(frames, auth, spot, t0));
+    else {
+      const during = auth.filter((_, i) => frames[i].t >= t0 - 1e-6 && frames[i].t <= t1 + 1e-6);
+      for (const s of during) at.addScaledVector(s[hand].wrist.clone().lerp(s[hand].shoulder, UNDER), 1 / during.length);
+    }
+    at.setY(WRIST);
     frames.forEach(({ t }, i) => {
       const hold = t < t0 ? smooth(t0 - HAND_DOWN, t0, t) : 1 - smooth(t1, t1 + HAND_UP, t);
       const s = auth[i][hand];
       if (hold <= s.hold) return;
       s.hold = hold;
-      s.spot.copy(spot);
+      s.spot.copy(at);
     });
+  }
+}
+
+/** Brings the feet that come down on a given spot down at the time the trick
+ * says, wherever the poses have them by then. */
+function lowerSteps(frames: Frame[], auth: Authored[], steps: Step[]) {
+  for (const { foot, t0, t1 } of steps) {
+    const feet = auth.map((a) => a[foot]);
+    const by = feet[frames.findIndex((f) => f.t >= t0 - 1e-6)].low;
+    frames.forEach(({ t }, k) => {
+      if (t > t1 + 1e-6) return;
+      if (t >= t0 - 1e-6) feet[k].low = 0;
+      else if (feet[k].low > 0.02) feet[k].low = Math.max(feet[k].low - by * (1 - smooth(0, REACH_TIME, t0 - t)), 0.021);
+    });
+  }
+}
+
+/** Moves those feet onto their spots. */
+function placeSteps(frames: Frame[], auth: Authored[], steps: Step[]) {
+  for (const { foot, t0, t1, spot } of steps) {
+    const feet = auth.map((a) => a[foot]);
+    let i = frames.findIndex((f) => f.t >= t0 - 1e-6);
+    let j = i;
+    while (i > 0 && feet[i - 1].low < 0.02) i--;
+    while (j < frames.length - 1 && (frames[j + 1].t <= t1 || feet[j + 1].low < 0.03)) j++;
+    const move = placeOf(frames, auth, spot, frames[i].t).sub(feet[i].ball).sub(feet[i].shift).setY(0);
+    for (let k = i; k <= j; k++) feet[k].shift.add(move);
+    makeUp(frames, feet, i, j, move, move);
   }
 }
 
@@ -291,9 +339,18 @@ function momentum(frames: Frame[], flights: Flight[], auth: Authored[], plants: 
  * out, how smooth it gets (seconds) and how much the authored way still counts
  * while the hands carry the body. */
 const EVEN = { around: 0.35, over: 0.1, loose: 0.02 };
+/** How firmly the way of the body keeps its place at the ends: over the hands,
+ * where the hips are led far, and after a landing. */
+const FIRM = 1e6;
+const SOFT = 1e3;
+/** How much of its weight the body is without while it passes over the hands: it
+ * goes up and over in an arc, and the arms do not have to push it all the way. */
+const LIGHT = 0.8;
 
 /** The frames around the time on the hands, up to the flights next to it. */
 type Stretch = { a: number; b: number; t0: number; t1: number };
+
+const lightness = ({ t0, t1 }: Stretch, t: number) => LIGHT * smooth(t0, t0 + 0.08, t) * (1 - smooth(t1 - 0.08, t1, t));
 
 function onHands(frames: Frame[], plants: Plant[]): Stretch {
   const t0 = Math.min(...plants.map((p) => p.t0));
@@ -311,25 +368,27 @@ function onHands(frames: Frame[], plants: Plant[]): Stretch {
  * on the feet before and after, and matches the speed of a flight on either side.
  * How far the hands carry the body follows from that, so everything after them
  * moves along. Changes `path` and returns how far each frame moved. */
-function evenOut(frames: Frame[], path: THREE.Vector3[], { a, b, t0, t1 }: Stretch): THREE.Vector3[] {
+function evenOut(frames: Frame[], path: THREE.Vector3[], { a, b, t0, t1 }: Stretch, move?: THREE.Vector3): THREE.Vector3[] {
   const own = path.map((p) => p.clone());
   const wish = frames.map(({ t }, k) => ({
     at: path[k],
     share: smooth(t0, t1, t),
     weight: 1 - (1 - EVEN.loose) * smooth(t0 - 0.08, t0, t) * (1 - smooth(t1, t1 + 0.08, t)),
+    light: lightness({ a, b, t0, t1 }, t),
   }));
-  fair(frames, path, a, b, wish, true);
+  fair(frames, path, a, b, wish, move ?? true, FIRM);
   return path.map((p, k) => p.clone().sub(own[k]).setY(0));
 }
 
 /** What the way of the body should be in a frame, how much that counts, and how
  * much of the move of everything after the stretch it takes part in. */
-type Wish = { at: THREE.Vector3; weight: number; share: number };
+type Wish = { at: THREE.Vector3; weight: number; share: number; light?: number };
 
 /** Changes the path between frames a and b to the one with the least force that
  * comes close to the wishes. The frames next to them hold the speed. With `free`,
- * everything from frame b on may move over the floor. */
-function fair(frames: Frame[], path: THREE.Vector3[], a: number, b: number, wishes: Wish[], free: boolean) {
+ * everything from frame b on may move over the floor, by any distance or the
+ * given one. */
+function fair(frames: Frame[], path: THREE.Vector3[], a: number, b: number, wishes: Wish[], free: boolean | THREE.Vector3, ends: number) {
   // Unknown: where frames a to b are, and how far everything from b on moves.
   const n = b - a + 1;
   const unknown = (k: number) => (k < a ? [] : k <= b ? [k - a] : [n]);
@@ -344,12 +403,12 @@ function fair(frames: Frame[], path: THREE.Vector3[], a: number, b: number, wish
     };
     for (let k = a; k <= b; k++) {
       const [h0, h1] = [frames[k].t - frames[k - 1].t, frames[k + 1].t - frames[k].t];
-      const { at, weight, share } = wishes[k];
+      const { at, weight, share, light = 0 } = wishes[k];
       ask([[k - a, 1], [n, -share]], at[axis], (weight * (h0 + h1)) / 2);
       // The force: second derivative over frames k - 1, k and k + 1.
       const c = [2 / (h0 * (h0 + h1)), -2 / (h0 * h1), 2 / (h1 * (h0 + h1))];
       const terms: [number, number][] = [];
-      let value = 0;
+      let value = axis === "y" ? -G * light : 0;
       for (const d of [-1, 0, 1]) {
         for (const i of unknown(k + d)) terms.push([i, c[d + 1]]);
         if (k + d < a || k + d > b) value -= c[d + 1] * path[k + d][axis];
@@ -357,8 +416,9 @@ function fair(frames: Frame[], path: THREE.Vector3[], a: number, b: number, wish
       ask(terms, value, (EVEN.over ** 4 * (h0 + h1)) / 2);
     }
     if (axis === "y" || !free) ask([[n, 1]], 0, 1e6);
-    ask([[0, 1]], path[a][axis], 1e3);
-    ask([[n - 1, 1], [n, -1]], path[b][axis], 1e3);
+    else if (free !== true) ask([[n, 1]], free[axis], 1e6);
+    ask([[0, 1]], path[a][axis], ends);
+    ask([[n - 1, 1], [n, -1]], path[b][axis], ends);
     const x = solve(A);
     for (let k = a; k < path.length; k++) path[k][axis] = k <= b ? x[k - a] : path[k][axis] + x[n];
   }
@@ -397,6 +457,9 @@ function takeUp(frames: Frame[], path: THREE.Vector3[], sink: number[], { speed,
   });
 }
 
+/** The hips stay within reach of a foot that moves along with them less than this. */
+const BOUND = 0.1;
+
 /** Where a foot belongs, and how far it moves along with the hips. */
 function footGoal(body: Body, side: "L" | "R", s: FootState) {
   const q = s.q.clone().slerp(flattened(s.q), s.flat);
@@ -408,34 +471,51 @@ function footGoal(body: Body, side: "L" | "R", s: FootState) {
 
 /** Furthest the body gives way for a hand or a foot (metres). */
 const STOOP = 0.25;
+/** An arm that carries the body stays almost straight: how short it may get (of
+ * its length) and how much that counts. */
+const STRUT = { shortest: 0.96, weight: 20 };
+/** How much it counts that the body reaches a spot and that it keeps to the way
+ * found before, and in how many rounds that is settled: over the hands and
+ * after a landing. */
+const HOLD_ON = { reach: 100, keep: 0.1, rounds: 12 };
+const TOUCH_DOWN = { reach: 10, keep: 10, rounds: 6 };
 
-/** Leads the body to where the hands and feet that stand on the floor can reach
- * their spots, early and gently instead of being pulled there. */
-function leanOnto(body: Body, skel: Skeleton, frames: Frame[], auth: Authored[], path: THREE.Vector3[], a: number, b: number, keep: number) {
-  for (let round = 0; round < 6; round++) {
+/** Leads the body between frames a and b to where the hands and feet that stand
+ * on the floor can reach their spots, early and gently instead of being pulled
+ * there. Over the hands that starts before a foot is quite down. */
+function leanOnto(body: Body, skel: Skeleton, frames: Frame[], auth: Authored[], path: THREE.Vector3[], a: number, b: number, over: Stretch | null) {
+  const { reach: held, keep, rounds } = over ? HOLD_ON : TOUCH_DOWN;
+  const arm = body.upperArm + body.forearm;
+  const leg = body.thigh + body.shin;
+  for (let round = 0; round < rounds; round++) {
     const wishes = path.map((p, k): Wish => {
-      const wish = { at: p.clone(), weight: keep, share: 0 };
+      const wish = { at: p.clone(), weight: keep, share: 0, light: over ? lightness(over, frames[k].t) : 0 };
       if (k < a || k > b) return wish;
       const { local, hips } = frames[k];
       place(skel, local, hips);
       place(skel, local, hips.clone().add(p).sub(centreOfMass(body, skel)));
-      const lead = (joint: BoneKey, spot: THREE.Vector3, longest: number) => {
+      const lead = (joint: BoneKey, spot: THREE.Vector3, longest: number, shortest = 0) => {
         const way = spot.clone().sub(worldPos(skel[joint]));
-        const over = way.length() - longest;
-        if (over > 0) wish.at.add(way.setLength(Math.min(over, STOOP)));
-        if (over > -0.02) wish.weight = 10;
+        const far = way.length();
+        if (far > longest) wish.at.add(way.clone().setLength(Math.min(far - longest, STOOP)));
+        if (far > longest - 0.02) wish.weight = held;
+        else if (far < shortest) {
+          // Too close: up, until the arm is long enough.
+          wish.at.y += clamp(Math.sqrt(shortest ** 2 - way.x ** 2 - way.z ** 2) + way.y, 0, STOOP);
+          wish.weight = Math.max(wish.weight, STRUT.weight);
+        }
       };
       for (const side of ["handL", "handR"] as const) {
         const { hold, spot } = auth[k][side];
-        if (hold > 0.99) lead(ARMS[side].up, spot, (body.upperArm + body.forearm) * 0.995);
+        if (hold > 0.99) lead(ARMS[side].up, spot, arm * 0.995, arm * STRUT.shortest);
       }
       for (const side of ["L", "R"] as const) {
-        const s = auth[k][side];
-        if (s.low < 0.02) lead(LEGS[side].up, footGoal(body, side, s).ankle, (body.thigh + body.shin) * 0.995);
+        const { ankle, free } = footGoal(body, side, auth[k][side]);
+        if (over ? free < BOUND : auth[k][side].low < 0.02) lead(LEGS[side].up, ankle, leg * 0.995);
       }
       return wish;
     });
-    fair(frames, path, a, b, wishes, false);
+    fair(frames, path, a, b, wishes, false, over ? FIRM : SOFT);
   }
 }
 
@@ -615,6 +695,8 @@ function recover(body: Body, frames: Frame[], fps: number, until: number) {
 type Options = {
   /** When a hand rests on the floor. */
   plants: Plant[];
+  /** Feet that come down on a given spot. */
+  steps: Step[];
   fps: number;
   /** Length of the clip (seconds). */
   end: number;
@@ -645,24 +727,32 @@ export function solveMotion(body: Body, frames: Frame[], flights: Flight[], opts
   if (lead && !push) takeUp(frames, path, sink, lead.spec);
   const stretch = opts.plants.length > 0 ? onHands(frames, opts.plants) : null;
   if (stretch) {
-    evenOut(frames, path, stretch).forEach((by, i) => {
+    const [step] = opts.steps;
+    let move: THREE.Vector3 | undefined;
+    if (step) {
+      const k = frames.findIndex((f, n) => f.t >= step.t0 - 1e-6 && auth[n][step.foot].low < 0.02);
+      move = placeOf(frames, auth, step.spot, stretch.t0).sub(auth[k][step.foot].ball).setY(0);
+    }
+    evenOut(frames, path, stretch, move).forEach((by, i) => {
       const { L, R, handL, handR } = auth[i];
       for (const at of [frames[i].hips, L.ankle, L.ball, R.ankle, R.ball, handL.wrist, handL.shoulder, handR.wrist, handR.shoulder]) at.add(by);
     });
   }
+  lowerSteps(frames, auth, opts.steps);
   plantFeet(frames, auth);
+  placeSteps(frames, auth, opts.steps);
   plantHands(frames, auth, opts.plants);
   const swing = carryTurn(frames, flights);
   frames.forEach(({ local }, i) => {
     if (swing[i]) local.hips.premultiply(swing[i]!);
     fold(local, sink[i]);
   });
-  if (stretch) leanOnto(body, skel, frames, auth, path, stretch.a, stretch.b, 0.1);
+  if (stretch) leanOnto(body, skel, frames, auth, path, stretch.a, stretch.b, stretch);
   for (const { t1 } of flights) {
     const a = frames.findIndex((f) => f.t >= t1 - 1e-6);
     let b = a;
     while (b < frames.length - 2 && frames[b + 1].flight < 0 && frames[b].t < t1 + ABSORB.both) b++;
-    if (!stretch || stretch.a > b || stretch.b < a) leanOnto(body, skel, frames, auth, path, a, b, 10);
+    if (!stretch || stretch.a > b || stretch.b < a) leanOnto(body, skel, frames, auth, path, a, b, null);
   }
   /** Where each foot that is on the floor right before or after a flight stands. */
   const left: Partial<Record<"L" | "R", THREE.Vector2>> = {};
@@ -719,7 +809,7 @@ export function solveMotion(body: Body, frames: Frame[], flights: Flight[], opts
           return target;
         });
         // Feet win over the centre of mass: the hips stay within reach of them.
-        const held = goals.flatMap((g, k) => (g.free < 0.1 ? [{ leg: LEGS[g.side], target: targets[k] }] : []));
+        const held = goals.flatMap((g, k) => (g.free < BOUND ? [{ leg: LEGS[g.side], target: targets[k] }] : []));
         keepWithinReach(body, f.hips, local.hips, held);
         place(skel, local, f.hips);
         goals.forEach((g, k) => placeFoot(body, skel, local, LEGS[g.side], targets[k], g.q));
