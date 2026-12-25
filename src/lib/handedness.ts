@@ -1,4 +1,4 @@
-import type { Leg, TrickMeta } from "../tricks/catalog";
+import type { TrickMeta } from "../tricks/catalog";
 
 /** Which way the tricker spins, seen from above: left is counter-clockwise. */
 export type Spin = "left" | "right";
@@ -18,7 +18,7 @@ export function mirrorText(text: string): string {
   return text.replace(/左右|反時計回り|時計回り|左|右/g, (word) => SWAP[word] ?? word);
 }
 
-function mirrorLeg(leg: Leg): Leg {
+function mirrorLeg<T extends TrickMeta["landing"]>(leg: T): T | "left" | "right" {
   if (leg === "left") return "right";
   return leg === "right" ? "left" : leg;
 }

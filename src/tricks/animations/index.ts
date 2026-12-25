@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { Body } from "../body";
+import type { FloorRig } from "../floor";
 import type { Rig } from "../rig";
 import {
   build540,
@@ -200,13 +201,15 @@ import {
   buildRodeoCorkscrew,
   buildFullWackknife,
 } from "./flips";
+import { POWER } from "./power";
 
 /* Trick animation registry. Every trick lives in kicks.ts / inside.ts /
  * outside.ts / flips.ts and is authored on the semantic Rig (rig.ts), which
- * also solves foot and hand contact and ballistic flight. */
+ * also solves foot and hand contact and ballistic flight. The power moves of
+ * power.ts go round on the floor and are authored on the FloorRig (floor.ts). */
 
 /* ============================ Registry ============================ */
-type Factory = () => Rig;
+type Factory = () => Rig | FloorRig;
 
 export const TRICK_FACTORIES: Record<string, Factory> = {
   // vertical kicks
@@ -407,6 +410,8 @@ export const TRICK_FACTORIES: Record<string, Factory> = {
   "side-flip": buildSideFlip,
   "sideflip-round": buildSideflipRound,
   "double-sideflip": buildDoubleSideflip,
+  // power moves
+  ...POWER,
 };
 
 /** The motion of a trick, solved for a body of these measures. */

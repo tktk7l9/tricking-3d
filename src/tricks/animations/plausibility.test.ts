@@ -146,7 +146,7 @@ describe.each([
   /** Degrees of twist over some samples, to either side. */
   const twistOver = (samples: Sample[]) => Math.abs(twistPath(samples)[samples.length - 1]);
 
-  function expectLeg(s: Sample, leg: TrickMeta["takeoff"], what: string) {
+  function expectLeg(s: Sample, leg: TrickMeta["landing"], what: string) {
     const diff = s.left - s.right;
     if (leg === "both") expect(Math.abs(diff), `${what}: both feet level`).toBeLessThan(0.1);
     else if (leg === "left") expect(diff, `${what}: left foot lower`).toBeLessThan(-0.04);
@@ -163,7 +163,9 @@ describe.each([
       const first = samples[0];
       const last = samples[samples.length - 1];
       expect(Math.min(first.left, first.right)).toBeLessThan(0.15);
-      expect(Math.min(last.left, last.right)).toBeLessThan(0.15);
+      // A chair freeze stands on the hands and the head instead.
+      if (trick.landing === "chair") expect(Math.max(last.handL, last.handR), "hands on the floor").toBeLessThan(0.03);
+      else expect(Math.min(last.left, last.right)).toBeLessThan(0.15);
     });
 
     it("takes off from and lands on the catalogued feet", () => {
@@ -174,8 +176,15 @@ describe.each([
         expect(Math.min(...samples.map((s) => s.hands)), "a hand reaches the floor").toBeLessThan(0.05);
         return;
       }
-      const [a, b] = flight;
       const onFloor = (s: Sample) => Math.min(s.left, s.right) < 0.03;
+      if (trick.category === "power") {
+        // The feet may come down between the turns: from the first time both leave the floor to the last landing.
+        const up = samples.map((s) => !onFloor(s));
+        expectLeg(samples[up.indexOf(true) - 1], trick.takeoff, "takeoff");
+        if (trick.landing !== "chair" && trick.landing !== "seat") expectLeg(samples[up.lastIndexOf(true) + 1], trick.landing, "landing");
+        return;
+      }
+      const [a, b] = flight;
       let off = a - 1;
       while (off > 0 && !onFloor(samples[off])) off--;
       let on = b + 1;
@@ -283,9 +292,18 @@ describe.each([
   const RESTING = 0.005;
 
   describe.each(TRICKS.map((t) => [t.id, t] as const))("%s end", (id, trick) => {
-    it("ends with both feet on the floor, or one leg clearly held up", () => {
+    it("ends with both feet on the floor, or a leg clearly held up", () => {
       const samples = sampleClip(trick);
       const last = samples[samples.length - 1];
+      if (trick.landing === "chair") {
+        expect(Math.min(last.left, last.right), "both legs up in the freeze").toBeGreaterThan(0.2);
+        return;
+      }
+      if (trick.landing === "seat") {
+        expect(last.hips.y, "sits on the floor").toBeLessThan(0.2);
+        expect(last.right, "foot of the raised knee on the floor").toBeLessThan(RESTING);
+        return;
+      }
       const up = ENDS_WITH_LEG_UP[id];
       if (!up) {
         expect(last.left, "left foot on the floor").toBeLessThan(RESTING);

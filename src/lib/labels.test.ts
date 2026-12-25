@@ -17,10 +17,13 @@ describe("takeoffLabel / categoryLabel", () => {
     expect(takeoffLabel("both")).toBe("両足");
     expect(takeoffLabel("left")).toBe("左足");
     expect(takeoffLabel("right")).toBe("右足");
+    expect(takeoffLabel("chair")).toBe("チェアフリーズ");
+    expect(takeoffLabel("seat")).toBe("座りポーズ");
     expect(categoryLabel("kick")).toBe("キック");
     expect(categoryLabel("flip")).toBe("フリップ");
     expect(categoryLabel("twist")).toBe("ツイスト");
     expect(categoryLabel("transition")).toBe("トランジション");
+    expect(categoryLabel("power")).toBe("パワームーブ");
   });
 });
 

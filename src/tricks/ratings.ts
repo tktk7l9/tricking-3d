@@ -17,6 +17,10 @@
  * A trick it does not list is placed next to its relatives by what it adds: an
  * extra kick or half twist is about one level, a whole extra twist two or
  * three. A trick is never rated easier than its prerequisites.
+ * The power moves of breaking are not in the Bible either. They are placed by what
+ * they ask for: 1-3 lie or balance on a broad base, 4-5 have to keep a turn going
+ * (windmill, swipes, headspin), 6-7 do so on less support or with less help from the
+ * legs or hands, and 8 leaves the floor on every turn (air flare).
  *
  * Rarity, 1 to 5: how seldom the trick turns up in sessions and videos. No
  * source counts this, so it is a judgement from how many people can do the
@@ -228,6 +232,34 @@ export const RATINGS: Record<string, readonly [difficulty: number, rarity: numbe
   "side-flip": [3, 1],
   "sideflip-round": [4, 4],
   "double-sideflip": [8, 4],
+  swipes: [4, 1],
+  windmill: [4, 1],
+  nutcracker: [5, 3],
+  "egg-roll": [5, 4],
+  "baby-windmill": [5, 3],
+  "elio-windmill": [6, 5],
+  headspin: [5, 1],
+  "headspin-open": [6, 2],
+  "headspin-endless": [6, 3],
+  "headspin-egg": [7, 4],
+  "headspin-radar": [7, 4],
+  drill: [6, 3],
+  "back-spin": [1, 1],
+  "shoulder-spin": [3, 4],
+  "side-spin": [2, 4],
+  flare: [6, 1],
+  "closed-flare": [7, 4],
+  turtle: [3, 2],
+  cricket: [5, 2],
+  jackhammer: [6, 2],
+  "air-turtle": [5, 4],
+  ufo: [4, 3],
+  "a-trax": [6, 2],
+  "a-trax-wrapped": [7, 4],
+  "1990": [7, 2],
+  "2000": [7, 3],
+  "air-trax": [8, 2],
+  "elbow-air-trax": [8, 3],
 };
 
 export function ratingOf(id: string): Rating {

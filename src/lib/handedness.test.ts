@@ -53,6 +53,7 @@ describe("trickForSpin", () => {
   it("keeps both feet as both feet and turns the right leg into the left one", () => {
     expect(trickForSpin(getTrick("back-flip"), "right").takeoff).toBe("both");
     expect(trickForSpin(getTrick("cheat-kick"), "right").takeoff).toBe("left");
+    expect(trickForSpin(getTrick("windmill"), "right").landing).toBe("chair");
   });
 });
 

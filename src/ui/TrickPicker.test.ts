@@ -16,13 +16,13 @@ function visibleTrickButtons(host: HTMLElement): HTMLButtonElement[] {
 }
 
 describe("TrickPicker", () => {
-  it("renders one button per trick under the four category headings", () => {
+  it("renders one button per trick under the five category headings", () => {
     const host = mountHost("aside");
     new TrickPicker(host, makeState());
 
     expect(getByRole(host, "heading", { level: 2 }).textContent).toBe("技一覧");
     const h3 = getAllByRole(host, "heading", { level: 3 }).map((h) => h.textContent);
-    expect(h3).toEqual(["キック", "フリップ", "ツイスト", "トランジション"]);
+    expect(h3).toEqual(["キック", "フリップ", "ツイスト", "トランジション", "パワームーブ"]);
     expect(host.querySelectorAll(".trick-btn")).toHaveLength(TRICKS.length);
     expect(getByRole(host, "button", { name: /バク宙|Back Flip/ })).toBeTruthy();
   });
